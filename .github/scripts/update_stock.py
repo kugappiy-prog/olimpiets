@@ -21,8 +21,14 @@ DELAY = 1.2
 MIN_SUCCESS = 0.8
 
 
-def slugs_from_catalog(catalog):
-    return sorted({v["slug"] for item in catalog["items"] for v in item.get("variants", [])})
+def hidden_slugs(app_dir):
+    """Слаги из hidden.json: скрытые из магазина позиции (например, цена ниже опта до сверки с прайсом)."""
+    path = app_dir / "hidden.json"
+    return set(json.loads(path.read_text(encoding="utf8")).get("slugs", [])) if path.exists() else set()
+
+
+def slugs_from_catalog(catalog, hidden=frozenset()):
+    return sorted({v["slug"] for item in catalog["items"] for v in item.get("variants", [])} - set(hidden))
 
 
 def fetch(slug):
@@ -33,7 +39,7 @@ def fetch(slug):
 
 def main(app_dir):
     catalog = json.loads((app_dir / "catalog.json").read_text(encoding="utf8"))
-    slugs = slugs_from_catalog(catalog)
+    slugs = slugs_from_catalog(catalog, hidden_slugs(app_dir))
     target = app_dir / "stock.json"
     result, failed = {}, []
     for slug in slugs:
