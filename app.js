@@ -596,7 +596,7 @@ function checkoutPane(step) {
     <label><span class="label">Комментарий</span><textarea name="comment" placeholder="Удобное время, пожелания"></textarea></label>
     <div class="estimate" id="estimate" aria-live="polite"></div>
     <p class="note">${WARRANTY_TEXT}</p>
-    <label class="check"><input type="checkbox" name="consent"><span>Согласен на обработку персональных данных по <a href="#/privacy">политике</a></span></label>`;
+    <label class="check"><input type="checkbox" name="consent"><span>Даю согласие на обработку персональных данных по <a href="#/privacy">политике</a></span></label>`;
 }
 
 function renderCheckout() {
@@ -826,7 +826,7 @@ function contactFields() {
     <label><span class="label">Телефон</span><input name="phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" value="${esc(form.phone ?? '')}"></label>`;
 }
 
-const requestFooter = `<label class="check"><input type="checkbox" name="consent"><span>Согласен на обработку персональных данных по <a href="#/privacy">политике</a></span></label>
+const requestFooter = `<label class="check"><input type="checkbox" name="consent"><span>Даю согласие на обработку персональных данных по <a href="#/privacy">политике</a></span></label>
   <p class="error" id="error" role="alert" hidden></p>
   <button class="btn" style="margin-top:16px">${API_URL ? 'Отправить заявку' : 'Продолжить в Telegram'}</button>
   ${API_URL ? '' : '<p class="muted" style="margin-top:8px">Откроется чат с готовым сообщением, останется нажать «Отправить».</p>'}`;
@@ -1141,6 +1141,16 @@ view.addEventListener('input', (event) => {
 });
 
 // Внутри Telegram внешние ссылки надо открывать через его методы, иначе они могут не сработать.
+// Битое фото в карточке или галерее заменяем подписью, чтобы не было значка сломанной картинки.
+document.addEventListener('error', (event) => {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement) || !img.closest('.card .photo, .sides, .gallery')) return;
+  const stub = document.createElement('span');
+  stub.className = 'noimg';
+  stub.textContent = 'Фото уточняется';
+  img.replaceWith(stub);
+}, true);
+
 document.addEventListener('click', (event) => {
   const link = event.target.closest('a[href^="http"]');
   const app = tg();

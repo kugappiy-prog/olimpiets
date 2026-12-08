@@ -74,7 +74,7 @@ function lineText(line, item) {
 export function orderText(form, lines, findItem) {
   const doors = hasDoors(lines, findItem);
   const sum = estimate(lines, form, findItem);
-  const out = ['Здравствуйте! Я выбрал продукт с вашего сайта.', '', 'Выбранный продукт:'];
+  const out = ['Здравствуйте! Хочу заказать продукт с вашего сайта.', '', 'Выбранный продукт:'];
   for (const line of lines) out.push(...lineText(line, findItem(line.id)));
   out.push('', 'Сумма:', `Товар: ${money(sum.goods)}${sum.unpriced ? ' + позиции по запросу' : ''}`);
   if (doors) {
