@@ -1,4 +1,4 @@
-import { estimate, hasDoors, rangeText } from './pricing.js?v=202611051435';
+import { estimate, hasDoors, rangeText } from './pricing.js?v=202612081412';
 
 // Заявка без сервера: собираем текст, клиент отправляет его сам в чат с продавцом.
 export const PAYMENTS = {
