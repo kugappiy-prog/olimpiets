@@ -27,6 +27,12 @@ def hidden_slugs(app_dir):
     return set(json.loads(path.read_text(encoding="utf8")).get("slugs", [])) if path.exists() else set()
 
 
+def price_floor(app_dir):
+    """Минимальные цены из price_floor.json (МРЦ из прайса ЛИС): ниже них цену lis78 не ставим."""
+    path = app_dir / "price_floor.json"
+    return json.loads(path.read_text(encoding="utf8")).get("floor", {}) if path.exists() else {}
+
+
 def slugs_from_catalog(catalog, hidden=frozenset()):
     return sorted({v["slug"] for item in catalog["items"] for v in item.get("variants", [])} - set(hidden))
 
@@ -60,6 +66,12 @@ def main(app_dir):
     for slug in failed:
         if slug in previous:
             result[slug] = previous[slug]
+    floor = price_floor(app_dir)
+    for slug, entry in result.items():
+        minimum = floor.get(slug)
+        if minimum and (entry.get("price") or 0) < minimum:
+            print(f"цена {slug}: {entry.get('price')} ниже МРЦ, ставим {minimum}", flush=True)
+            entry["price"] = minimum
     moscow = timezone(timedelta(hours=3))
     target.write_text(json.dumps({"updated": datetime.now(moscow).strftime("%d.%m.%Y %H:%M"), "items": result}, ensure_ascii=False), encoding="utf8")
     print(f"обновлено {len(result)} из {len(slugs)}", flush=True)
