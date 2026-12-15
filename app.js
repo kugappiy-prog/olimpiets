@@ -626,7 +626,6 @@ function renderCheckout() {
     const button = event.target.closest('[data-value]');
     if (!button) return;
     group.querySelectorAll('[data-value]').forEach((b) => b.setAttribute('aria-pressed', b === button));
-    tg()?.HapticFeedback?.selectionChanged();
     updateEstimate(formEl);
   }));
   formEl.addEventListener('input', () => updateEstimate(formEl));
@@ -998,7 +997,6 @@ function renderPick() {
   });
   view.querySelectorAll('[data-answer]').forEach((button) => button.addEventListener('click', () => {
     pick[question.key] = button.dataset.answer;
-    tg()?.HapticFeedback?.selectionChanged();
     if (step < questions.length - 1) {
       pick.step = step + 1;
       renderPick();
@@ -1126,7 +1124,6 @@ view.addEventListener('click', (event) => {
   else if (target.dataset.series) f.series = flip(f.series, target.dataset.series);
   else if (target.dataset.width) f.widths = flip(f.widths, target.dataset.width);
   else if (target.dataset.sort) f.sort = target.dataset.sort;
-  tg()?.HapticFeedback?.selectionChanged();
   refreshCatalog({ panel: true });
 });
 
@@ -1149,6 +1146,23 @@ document.addEventListener('error', (event) => {
   stub.className = 'noimg';
   stub.textContent = 'Фото уточняется';
   img.replaceWith(stub);
+}, true);
+
+// Лёгкая вибрация на каждое нажатие: в Telegram через HapticFeedback, в браузере Android через vibrate.
+const TAPPABLE = 'a[href], button, label, summary, select, input[type="checkbox"], input[type="radio"], [role="button"]';
+function tapFeedback() {
+  const haptic = tg()?.initData ? tg().HapticFeedback : null;
+  if (haptic) haptic.impactOccurred('light');
+  else navigator.vibrate?.(10);
+}
+let lastTap = 0;
+document.addEventListener('click', (event) => {
+  const el = event.target.closest?.(TAPPABLE);
+  if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+  // Клик по label браузер повторяет на его input: вибрируем один раз.
+  if (event.timeStamp - lastTap < 100) return;
+  lastTap = event.timeStamp;
+  tapFeedback();
 }, true);
 
 document.addEventListener('click', (event) => {
@@ -1178,7 +1192,7 @@ function connectTelegram() {
   app.expand();
   // На телефоне без полосы Telegram сверху. На компьютере оставляем обычное окно.
   if (app.isVersionAtLeast?.('8.0') && ['ios', 'android'].includes(app.platform)) app.requestFullscreen?.();
-  app.BackButton?.onClick(() => history.back());
+  app.BackButton?.onClick(() => { tapFeedback(); history.back(); });
   route();
 }
 
