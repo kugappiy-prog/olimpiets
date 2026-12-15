@@ -102,6 +102,9 @@ function lineText(line, item, index) {
 }
 
 // Откуда пришёл клиент: служебная строка в самом конце сообщения.
+// Файл в предзаполненный текст не приложить: строка напоминает клиенту прислать фото следом.
+export const PHOTO_PROMISE = '📷 Фото проёма пришлю следующим сообщением';
+
 export function sourceText(source) {
   const label = clean(source, 64);
   if (!label) return '';
@@ -134,6 +137,7 @@ export function orderText(form, lines, findItem) {
   out.push('', '💳 Оплата', doors ? `${PAYMENTS[form.payment]} после монтажа` : PAYMENTS[form.payment]);
   if (clean(form.comment, 300)) out.push('', '💬 Комментарий', clean(form.comment, 300));
   if (sourceText(form.source)) out.push('', sourceText(form.source));
+  if (doors) out.push('', PHOTO_PROMISE);
   return out.join('\n');
 }
 
@@ -178,5 +182,6 @@ export function requestText(kind, form) {
   }
   out.push('', '👤 Контакты', clean(form.name, 80), formatPhone(form.phone));
   if (sourceText(form.source)) out.push('', sourceText(form.source));
+  if (kind === 'custom') out.push('', PHOTO_PROMISE);
   return out.join('\n');
 }

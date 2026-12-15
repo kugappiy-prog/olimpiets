@@ -81,7 +81,7 @@ export function locksOf(item) {
 }
 
 export function stockWord(item) {
-  if (!item.stockKnown) return 'Уточним';
+  if (!item.stockKnown) return 'Под заказ';
   return item.stockTotal > 0 ? 'Есть' : 'Под заказ';
 }
 

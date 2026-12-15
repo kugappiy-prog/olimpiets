@@ -15,7 +15,7 @@ export const PRICES = {
 };
 
 export const PRICE_LIST = [
-  ['Замер в СПб', PRICES.measure],
+  ['Замер в СПб (при заказе двери бесплатно)', PRICES.measure],
   ['Замер за КАД', PRICES.perKm, '/км'],
   ['Доставка по СПб', PRICES.delivery],
   ['Доставка за КАД', PRICES.perKm, '/км'],

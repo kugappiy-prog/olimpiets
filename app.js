@@ -2,7 +2,7 @@ import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilter
 import { doorsFit, measureFigures } from './measure.js?v=202612151439';
 import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612151439';
 import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612151439';
-import { MEASURE_NEEDED, MEASURE_SAVING, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612151439';
+import { MEASURE_NEEDED, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612151439';
 
 // Адрес приёма заказов (Cloudflare Worker). Пока пусто, заявка уходит сообщением в чат.
 const API_URL = '';
@@ -19,7 +19,7 @@ const SIDE_KEYS = { 'Левая': 'L', 'Правая': 'R' };
 const CONTACT = { email: 'kugappiy@yandex.ru', telegram: 'jamesanji' };
 const TELEGRAM_URL = `https://t.me/${CONTACT.telegram}`;
 const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612151439', location.href).href;
-const SAVING_TEXT = `Замерьте проём сами по нашей инструкции и сэкономьте до ${MEASURE_SAVING.toLocaleString('ru-RU')} ₽ на замере.`;
+const MEASURE_TEXT = 'Замерьте проём сами по инструкции или вызовите замерщика: при заказе двери замер бесплатный.';
 const WARRANTY_TEXT = 'Гарантия 1 год согласно паспорту двери. Паспорт прилагается к каждой двери.';
 const CASHBACK_MAX = '5 000 ₽';
 const CASHBACK_TEXT = 'После установки пришлите честный отзыв с фото двери в Telegram. Точную сумму назовём при заказе.';
@@ -270,7 +270,7 @@ function renderCatalog() {
       <a class="pill" href="#/favorites">Избранное${favorites.length ? ` <b class="count" data-fav-count>${favorites.length}</b>` : ' <b class="count" data-fav-count hidden></b>'}</a>
       ${compare.length ? `<a class="pill" href="#/compare">Сравнение <b class="count">${compare.length}</b></a>` : ''}
       <a class="pill" href="${PDF_URL}" target="_blank" rel="noopener" download>Скачать каталог PDF</a>
-      <a class="pill" href="#/measure">Свой замер: −${MEASURE_SAVING.toLocaleString('ru-RU')} ₽</a>
+      <a class="pill" href="#/measure">Как замерить проём</a>
       <a class="pill" href="#/custom">На заказ</a>
       <a class="pill" href="#/wholesale">Оптом</a>
       <a class="pill" href="#/services">Монтаж и цены</a>
@@ -289,7 +289,7 @@ function renderCatalog() {
 }
 
 function stockBadge(count) {
-  if (count === null) return '<p class="stock unknown">Наличие уточним при подтверждении</p>';
+  if (count === null) return '<p class="stock out">Под заказ</p>';
   return count > 0 ? `<p class="stock in">На складе: ${count} шт.</p>` : '<p class="stock out">Под заказ</p>';
 }
 
@@ -503,7 +503,7 @@ function seenStrip() {
 function howWeWork() {
   const steps = [
     ['Заявка', 'Выберите дверь и отправьте заявку в Telegram. Мы свяжемся и уточним детали.'],
-    ['Замер', 'Замер платный. Если закажете дверь у нас, его стоимость компенсируем в цене двери. Можно замерить проём самому по нашей инструкции.'],
+    ['Замер', 'Замерьте проём сами по инструкции или вызовите замерщика: при заказе двери замер бесплатный.'],
     ['Доставка', 'Дверь в наличии привезём за 1–3 дня, под заказ — за 2–4 недели.'],
     ['Монтаж', 'Установим дверь и проверим, как она закрывается и работают замки.'],
     ['Оплата', 'Платите после монтажа: наличными или переводом. Двери под заказ — с предоплатой 50–70%.'],
@@ -612,7 +612,7 @@ function renderMeasure() {
   const result = opening ? doorsFit(['860x2050', '960x2050', '980x2070', '980x2080', '780x2000'], opening) : [];
   view.innerHTML = `${topbar()}
     <h1>Как замерить проём</h1>
-    <p class="muted" style="margin-top:6px">5 минут и рулетка. ${SAVING_TEXT} Не уверены? Выберите в заявке «${MEASURE_NEEDED}».</p>
+    <p class="muted" style="margin-top:6px">5 минут и рулетка. Не уверены? Выберите в заявке «${MEASURE_NEEDED}»: при заказе двери замер бесплатный.</p>
     <section class="panel">
       <div class="step"><span class="num">1</span><div><h3>Найдите настоящий проём</h3>
         <p>Если старая дверь на месте, снимите наличник хотя бы с одной стороны. Мерить нужно от стены до стены, а не по коробке.</p></div></div>
@@ -755,8 +755,8 @@ function checkoutPane(step) {
     return `<span class="label">Когда планируете монтаж</span>
       ${pickOptions('when', TIMINGS.map((v) => [v, v]))}
       <span class="label">Замер</span>
-      ${pickOptions('measured', [[MEASURE_SELF, `${MEASURE_SELF}: бесплатно`], [MEASURE_NEEDED, MEASURE_NEEDED]], opening ? MEASURE_SELF : undefined)}
-      <p class="muted" style="margin-top:8px">${SAVING_TEXT} <a href="#/measure">Инструкция</a></p>
+      ${pickOptions('measured', [[MEASURE_SELF, MEASURE_SELF], [MEASURE_NEEDED, MEASURE_NEEDED]], opening ? MEASURE_SELF : undefined)}
+      <p class="muted" style="margin-top:8px">${MEASURE_TEXT} <a href="#/measure">Инструкция</a></p>
       <p class="note">📷 Сфотографируйте проём и старую дверь: после заявки пришлите 1–2 фото в чат, так посчитаем точнее.</p>`;
   }
   if (step === 'contacts') {
@@ -859,7 +859,6 @@ function estimateHtml(sum) {
       ${sum.rows.map((row) => `<div><dt>${esc(row.label)}</dt><dd>${rangeText([row.min, row.max])}</dd></div>`).join('')}
     </dl>
     <div class="total"><span>Всего</span><span>${rangeText(sum.total)}</span></div>
-    ${sum.saving ? `<p class="saving">Замер по инструкции: экономия до ${money(sum.saving)}</p>` : ''}
     ${sum.kmUnknown ? `<p class="muted">Плюс ${rangeText(PRICES.perKm)} за км от КАД.</p>` : ''}
     ${sum.interiorInstall ? '<p class="muted">Коробку, наличники и монтаж межкомнатных дверей рассчитаем после заявки.</p>' : ''}
     <p class="muted" style="margin-top:6px">${esc(FINAL_PRICE_TEXT)}</p>`;
@@ -1149,14 +1148,13 @@ function renderAbout() {
 }
 
 function renderFaq() {
-  const money0 = (value) => value.toLocaleString('ru-RU');
   const items = [
     ['Как оформить заказ?', 'Выберите дверь, замерьте проём по инструкции или закажите замерщика и заполните заявку. Заявка уходит нам в Telegram, мы связываемся с вами и подтверждаем цену, замер и монтаж.'],
     ['Когда платить?', 'Складские двери оплачиваются после монтажа. За заказную дверь берём предоплату 50–70% перед запуском в производство, остальное после монтажа.'],
     ['Какие способы оплаты?', 'Наличными, переводом или переводом на ИП. Способ можно выбрать в заявке, реквизиты пришлём при подтверждении заказа.'],
     ['Какая гарантия?', WARRANTY_TEXT],
     ['Сколько стоит монтаж и доставка?', `Стандартный монтаж: ${rangeText(PRICES.installStandard)}, доставка по СПб: ${rangeText(PRICES.delivery)}. Примерную сумму для вашего адреса приложение посчитает при оформлении заявки. Итог и скидку подтверждаем лично.`],
-    ['Нужен ли замерщик?', `Нет, если замерите проём сами по нашей инструкции: так вы сэкономите до ${money0(MEASURE_SAVING)} ₽. Если сомневаетесь, выберите в заявке замерщика.`],
+    ['Нужен ли замерщик?', 'Нет, если замерите проём сами по нашей инструкции. Если сомневаетесь, выберите в заявке замерщика: при заказе двери замер бесплатный.'],
     ['Куда вы выезжаете?', `В Санкт-Петербург и Ленинградскую область. За КАД к стоимости доставки и выезда замерщика добавляется ${rangeText(PRICES.perKm)} за км.`],
     ['Можно ли дверь нестандартного размера?', 'Да, у части моделей. В карточке такой двери есть вариант «Другой размер», а если нужной модели нет, оставьте заявку на дверь на заказ.'],
     ['Снимете старую дверь?', `Да, демонтаж и вывоз можно выбрать в заявке. Демонтаж металлической двери: ${rangeText(PRICES.removeMetal)}, деревянной: ${rangeText(PRICES.removeWood)}, утилизация: ${rangeText(PRICES.disposal)}.`],
@@ -1215,7 +1213,7 @@ function renderPick() {
 
 function renderServices() {
   view.innerHTML = `${topbar()}<h1>Монтаж и доставка</h1>
-    <p class="muted" style="margin-top:6px">${SAVING_TEXT} <a href="#/measure">Инструкция</a></p>
+    <p class="muted" style="margin-top:6px">${MEASURE_TEXT} <a href="#/measure">Инструкция</a></p>
     <section class="panel"><dl class="rows">
       ${PRICE_LIST.map(([label, range, suffix]) => `<div><dt>${esc(label)}</dt><dd>${rangeText(range, suffix)}</dd></div>`).join('')}
     </dl>
