@@ -1,8 +1,8 @@
-import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612151356';
-import { doorsFit, measureFigures } from './measure.js?v=202612151356';
-import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612151356';
-import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612151356';
-import { MEASURE_NEEDED, MEASURE_SAVING, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612151356';
+import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612151400';
+import { doorsFit, measureFigures } from './measure.js?v=202612151400';
+import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612151400';
+import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612151400';
+import { MEASURE_NEEDED, MEASURE_SAVING, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612151400';
 
 // Адрес приёма заказов (Cloudflare Worker). Пока пусто, заявка уходит сообщением в чат.
 const API_URL = '';
@@ -18,7 +18,7 @@ const PAGE_SIZE = 40;
 const SIDE_KEYS = { 'Левая': 'L', 'Правая': 'R' };
 const CONTACT = { email: 'kugappiy@yandex.ru', telegram: 'jamesanji' };
 const TELEGRAM_URL = `https://t.me/${CONTACT.telegram}`;
-const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612151356', location.href).href;
+const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612151400', location.href).href;
 const SAVING_TEXT = `Замерьте проём сами по нашей инструкции и сэкономьте до ${MEASURE_SAVING.toLocaleString('ru-RU')} ₽ на замере.`;
 const WARRANTY_TEXT = 'Гарантия 1 год согласно паспорту двери. Паспорт прилагается к каждой двери.';
 const CASHBACK_MAX = '5 000 ₽';
@@ -345,8 +345,9 @@ function renderItem(id) {
         <button type="button" class="act" data-fav="${esc(id)}" aria-pressed="${favorites.includes(id)}">${HEART}<span>Избранное</span></button>
         ${isHardware ? '' : `<button type="button" class="act" id="compare" aria-pressed="${inCompare}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg><span>Сравнить</span></button>`}
         <button type="button" class="act" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6"/></svg><span>Поделиться</span></button>
+        <button type="button" class="act" id="copy-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v10H9zM5 15V5h10"/></svg><span>Скопировать ссылку</span></button>
       </div>
-      <p class="act-note" id="act-note" role="status">${compare.length >= 2 && !isHardware ? `<a href="#/compare">Открыть сравнение (${compare.length})</a>` : ''}<button type="button" class="link small" id="copy-link">Скопировать ссылку</button></p>
+      <p class="act-note" id="act-note" role="status">${compare.length >= 2 && !isHardware ? `<a href="#/compare">Открыть сравнение (${compare.length})</a>` : ''}</p>
       <div class="bigprice">${price ? money(price) : 'Цена по запросу'}</div>
       ${isHardware ? '' : stockBadge(count)}
       ${isDoor && doorFacts(item).length ? `<ul class="facts-row">${doorFacts(item).map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>` : ''}
@@ -418,8 +419,20 @@ function renderItem(id) {
     rerender();
   });
   view.querySelector('#share').addEventListener('click', () => shareItem(item));
-  view.querySelector('#copy-link').addEventListener('click', async (event) => {
-    event.target.textContent = (await copyText(shareLink(id))) ? 'Ссылка скопирована' : shareLink(id);
+  const copyLink = view.querySelector('#copy-link');
+  copyLink.addEventListener('click', async () => {
+    const label = copyLink.querySelector('span');
+    if (await copyText(shareLink(id))) {
+      copyLink.classList.add('done');
+      label.textContent = 'Скопировано ✓';
+      tg()?.HapticFeedback?.notificationOccurred('success');
+      setTimeout(() => {
+        copyLink.classList.remove('done');
+        label.textContent = 'Скопировать ссылку';
+      }, 2000);
+    } else {
+      view.querySelector('#act-note').textContent = shareLink(id);
+    }
   });
 }
 

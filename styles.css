@@ -318,10 +318,11 @@ dialog .btn { margin-top: 10px; }
 .fav[aria-pressed="true"] { color: var(--orange); }
 .fav[aria-pressed="true"] svg path, .act[data-fav][aria-pressed="true"] svg path { fill: currentColor; }
 .fav:focus-visible, .act:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 12px; }
-.actions { display: flex; gap: 8px; margin-top: 12px; }
-.act { flex: 1 1 0; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; white-space: nowrap; font-size: 12.5px; gap: 5px; border: 0; border-radius: 12px; background: var(--soft); color: var(--text); font: 600 13px/1.2 var(--body); cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.act { flex: 1 1 auto; min-width: 0; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; white-space: nowrap; gap: 6px; border: 0; border-radius: 12px; background: var(--soft); color: var(--text); font: 600 14px/1.2 var(--body); cursor: pointer; }
 .act svg { flex: none; width: 18px; height: 18px; }
 .act[aria-pressed="true"] { background: var(--brand); color: #fff; }
+.act-note:empty { display: none; }
 .act-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; font-size: 14px; color: var(--muted); }
 .act-note button.link.small { padding: 6px 0; }
 .pill .count { margin-left: 6px; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--brand); color: #fff; font-size: 12px; text-align: center; }
@@ -345,3 +346,4 @@ dialog .btn { margin-top: 10px; }
 .cmp-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .cmp-label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .cmp-vals span { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.act.done { background: #DDF3E4; color: #17602F; }
