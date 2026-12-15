@@ -1,4 +1,4 @@
-import { estimate, hasDoors, rangeText } from './pricing.js?v=202612151348';
+import { estimate, hasDoors, rangeText } from './pricing.js?v=202612151356';
 
 // Заявка без сервера: собираем текст, клиент отправляет его сам в чат с продавцом.
 export const PAYMENTS = {
@@ -105,7 +105,9 @@ function lineText(line, item, index) {
 export function sourceText(source) {
   const label = clean(source, 64);
   if (!label) return '';
-  return label === 'bot' ? '— Откуда: Telegram-бот' : `— Откуда: реклама, метка ${label}`;
+  if (label === 'bot') return '— Откуда: Telegram-бот';
+  if (label === 'share') return '— Откуда: ссылка на дверь от знакомого';
+  return `— Откуда: реклама, метка ${label}`;
 }
 
 export function orderText(form, lines, findItem) {

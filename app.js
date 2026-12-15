@@ -1,7 +1,8 @@
-import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612151348';
-import { doorsFit, measureFigures } from './measure.js?v=202612151348';
-import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612151348';
-import { MEASURE_NEEDED, MEASURE_SAVING, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612151348';
+import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612151356';
+import { doorsFit, measureFigures } from './measure.js?v=202612151356';
+import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612151356';
+import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612151356';
+import { MEASURE_NEEDED, MEASURE_SAVING, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612151356';
 
 // Адрес приёма заказов (Cloudflare Worker). Пока пусто, заявка уходит сообщением в чат.
 const API_URL = '';
@@ -17,7 +18,7 @@ const PAGE_SIZE = 40;
 const SIDE_KEYS = { 'Левая': 'L', 'Правая': 'R' };
 const CONTACT = { email: 'kugappiy@yandex.ru', telegram: 'jamesanji' };
 const TELEGRAM_URL = `https://t.me/${CONTACT.telegram}`;
-const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612151348', location.href).href;
+const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612151356', location.href).href;
 const SAVING_TEXT = `Замерьте проём сами по нашей инструкции и сэкономьте до ${MEASURE_SAVING.toLocaleString('ru-RU')} ₽ на замере.`;
 const WARRANTY_TEXT = 'Гарантия 1 год согласно паспорту двери. Паспорт прилагается к каждой двери.';
 const CASHBACK_MAX = '5 000 ₽';
@@ -52,6 +53,9 @@ function save(key, value) {
 
 let cart = load('cart', []);
 let opening = load('opening', null);
+let favorites = load('favorites', []);
+let seen = load('seen', []);
+let compare = load('compare', []);
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pickOptions = (group, options, selected) => `<div class="opts" data-group="${group}">
@@ -104,7 +108,7 @@ function setCart(next) {
 function renderTabs() {
   const count = cart.reduce((sum, line) => sum + line.qty, 0);
   const route = location.hash.split('/')[1] || '';
-  const inCatalog = ['item', 'services', 'custom', 'wholesale', 'faq', 'pick'].includes(route);
+  const inCatalog = ['item', 'services', 'custom', 'wholesale', 'faq', 'pick', 'favorites', 'compare'].includes(route);
   const current = inCatalog ? '' : route === 'checkout' ? 'cart' : route;
   tabs.innerHTML = [['', 'Каталог', 'catalog'], ['measure', 'Замер', 'measure'], ['works', 'Отзывы', 'works'], ['about', 'О нас', 'about'], ['cart', 'Корзина', 'cart']]
     .map(([path, label, icon]) => `<a href="#/${path}" ${current === path ? 'aria-current="page"' : ''}>
@@ -135,6 +139,10 @@ function duplicateNames() {
 // Превью лежит рядом с полным фото в папке t. Двери с двумя фото показываем сразу с обеих сторон.
 const thumb = (src) => src.replace(/([^/]+)$/, 't/$1');
 const SIDES = ['Снаружи', 'Внутри'];
+const PHOTO_HINT = 'Пришлите в чат 1–2 фото проёма и старой двери — так посчитаем точнее.';
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.8 1.2 5 3 1.2-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
+const favLabel = (on) => (on ? 'Убрать из избранного' : 'Добавить в избранное');
+const favButton = (id) => `<button type="button" class="fav" data-fav="${esc(id)}" aria-pressed="${favorites.includes(id)}" aria-label="${favLabel(favorites.includes(id))}">${HEART}</button>`;
 const isTwoSided = (item, images) => item.kind === 'door' && images.length >= 2;
 
 function productCard(item) {
@@ -145,13 +153,13 @@ function productCard(item) {
       : '<span class="noimg">Фото уточняется</span>';
   const facts = item.kind === 'door' ? doorFacts(item).slice(0, 2).join(' · ') : '';
   const stock = item.stockKnown ? `<div class="badge ${item.stockTotal > 0 ? 'in' : 'out'}">${item.stockTotal > 0 ? 'В наличии' : 'Под заказ'}</div>` : '';
-  return `<a class="card" href="#/item/${item.id}">
+  return `<div class="card-wrap"><a class="card" href="#/item/${item.id}">
     <div class="photo">${image}</div>
     <div class="price">${item.price ? money(item.price) : 'Цена по запросу'}</div>
     <div class="title">${esc(item.name)}${duplicateNames().has(item.name) ? `, ${esc(item.sizes.map(sizeLabel).join(', '))}` : ''}</div>
     <div class="tags">${esc(facts || item.series)}</div>
     ${stock}
-  </a>`;
+  </a>${favButton(item.id)}</div>`;
 }
 
 const fitsOpening = (item) => Boolean(opening) && doorsFit(item.sizes, opening).length > 0;
@@ -207,6 +215,7 @@ function catalogGrid() {
       ${state.works.rating ? `<a class="stars" href="#/works"><b>★ ${state.works.rating.value}</b> ${state.works.rating.count} отзыва на Авито</a>` : ''}
       <div class="strip-row">${state.works.photos.slice(0, 8).map((src) => `<a href="#/works"><img src="${src}" alt="Установленная дверь" loading="lazy"></a>`).join('')}</div>
     </section>` : ''}
+    ${howWeWork()}
     <div class="grid" style="margin-top:16px">${items.slice(6).map(productCard).join('')}</div>${more}`;
 }
 
@@ -258,6 +267,8 @@ function renderCatalog() {
     </section>
     <nav class="quick" aria-label="Полезное">
       <a class="pill hot" href="#/works">Кэшбэк до ${CASHBACK_MAX}</a>
+      <a class="pill" href="#/favorites">Избранное${favorites.length ? ` <b class="count" data-fav-count>${favorites.length}</b>` : ' <b class="count" data-fav-count hidden></b>'}</a>
+      ${compare.length ? `<a class="pill" href="#/compare">Сравнение <b class="count">${compare.length}</b></a>` : ''}
       <a class="pill" href="${PDF_URL}" target="_blank" rel="noopener" download>Скачать каталог PDF</a>
       <a class="pill" href="#/measure">Свой замер: −${MEASURE_SAVING.toLocaleString('ru-RU')} ₽</a>
       <a class="pill" href="#/custom">На заказ</a>
@@ -265,6 +276,7 @@ function renderCatalog() {
       <a class="pill" href="#/services">Монтаж и цены</a>
       <a class="pill" href="#/faq">Вопросы</a>
     </nav>
+    ${seenStrip()}
     <div class="segment" role="group" aria-label="Раздел каталога">
       ${[['door', 'Входные'], ['interior', 'Межкомнатные'], ['hardware', 'Фурнитура']].map(([key, label]) => `<button class="seg" data-category="${key}" aria-pressed="${state.filters.category === key}">${label}</button>`).join('')}
     </div>
@@ -294,6 +306,11 @@ function renderItem(id) {
   const isDoor = item.kind === 'door';
   const isHardware = item.kind === 'hardware';
   const variants = item.variants ?? [];
+  if (seen[0] !== id) {
+    seen = pushRecent(seen, id);
+    save('seen', seen);
+  }
+  const inCompare = compare.includes(id);
   const fits = opening && !isHardware ? doorsFit(item.sizes, opening) : [];
   const draft = state.draft[id] ?? (state.draft[id] = {
     variant: (variants.find((v) => Object.values(offersOf(v)).some((q) => q > 0)) ?? variants[0])?.slug ?? null,
@@ -324,6 +341,12 @@ function renderItem(id) {
     <section class="panel">
       <h1>${esc(item.name)}</h1>
       <p class="muted">${esc(item.series)}${item.sku ? ` · Артикул ${esc(item.sku)}` : ''}</p>
+      <div class="actions">
+        <button type="button" class="act" data-fav="${esc(id)}" aria-pressed="${favorites.includes(id)}">${HEART}<span>Избранное</span></button>
+        ${isHardware ? '' : `<button type="button" class="act" id="compare" aria-pressed="${inCompare}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg><span>Сравнить</span></button>`}
+        <button type="button" class="act" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6"/></svg><span>Поделиться</span></button>
+      </div>
+      <p class="act-note" id="act-note" role="status">${compare.length >= 2 && !isHardware ? `<a href="#/compare">Открыть сравнение (${compare.length})</a>` : ''}<button type="button" class="link small" id="copy-link">Скопировать ссылку</button></p>
       <div class="bigprice">${price ? money(price) : 'Цена по запросу'}</div>
       ${isHardware ? '' : stockBadge(count)}
       ${isDoor && doorFacts(item).length ? `<ul class="facts-row">${doorFacts(item).map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>` : ''}
@@ -384,6 +407,141 @@ function renderItem(id) {
     draft[el.dataset.custom] = el.value;
   }));
   view.querySelector('#add').addEventListener('click', () => addToCart(item, draft, variant, hasSides));
+  view.querySelector('#compare')?.addEventListener('click', () => {
+    const result = toggleCompare(compare, id);
+    if (result.full) {
+      view.querySelector('#act-note').innerHTML = `В сравнении уже ${COMPARE_MAX} модели. <a href="#/compare">Открыть сравнение</a>`;
+      return;
+    }
+    compare = result.list;
+    save('compare', compare);
+    rerender();
+  });
+  view.querySelector('#share').addEventListener('click', () => shareItem(item));
+  view.querySelector('#copy-link').addEventListener('click', async (event) => {
+    event.target.textContent = (await copyText(shareLink(id))) ? 'Ссылка скопирована' : shareLink(id);
+  });
+}
+
+// В Telegram открываем его окно «Поделиться», в браузере системное, если оно есть.
+function shareItem(item) {
+  const link = shareLink(item.id);
+  const text = shareMessage(item);
+  const app = tg();
+  if (app?.initData && app.openTelegramLink) {
+    app.openTelegramLink(shareUrl(link, text));
+    return;
+  }
+  if (navigator.share) {
+    navigator.share({ title: item.name, text, url: link }).catch(() => {});
+    return;
+  }
+  window.open(shareUrl(link, text), '_blank');
+}
+
+function setFavorites(next) {
+  favorites = next;
+  save('favorites', favorites);
+  const cloud = cloudStorage();
+  cloud?.setItem('favorites', JSON.stringify(favorites), () => {});
+}
+
+function cloudStorage() {
+  const app = tg();
+  return app?.initData && app.isVersionAtLeast?.('6.9') ? app.CloudStorage : null;
+}
+
+// Сердечко меняем на месте, без перерисовки: лента и прокрутка остаются как были.
+function paintFavorites(id) {
+  const on = favorites.includes(id);
+  document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach((button) => {
+    button.setAttribute('aria-pressed', on);
+    if (button.classList.contains('fav')) button.setAttribute('aria-label', favLabel(on));
+  });
+  document.querySelectorAll('[data-fav-count]').forEach((count) => {
+    count.textContent = favorites.length;
+    count.hidden = !favorites.length;
+  });
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-fav]');
+  if (!button) return;
+  event.preventDefault();
+  const id = button.dataset.fav;
+  setFavorites(toggleId(favorites, id));
+  paintFavorites(id);
+  if (location.hash.startsWith('#/favorites')) renderFavorites();
+});
+
+const knownItems = (ids) => ids.map(find).filter(Boolean);
+
+function seenStrip() {
+  const items = knownItems(seen);
+  if (!items.length) return '';
+  return `<section class="strip seen"><div class="strip-head"><h2>Вы смотрели</h2></div>
+    <div class="mini-row">${items.map((item) => `<a class="mini" href="#/item/${item.id}">
+      <span class="mini-photo">${item.images[0] ? `<img src="${thumb(item.images[0])}" alt="" loading="lazy">` : '<span class="noimg">Фото уточняется</span>'}</span>
+      <span class="mini-name">${esc(item.name)}</span>
+      <b>${item.price ? money(item.price) : 'По запросу'}</b></a>`).join('')}</div>
+  </section>`;
+}
+
+function howWeWork() {
+  const steps = [
+    ['Заявка', 'Выберите дверь и отправьте заявку в Telegram. Мы свяжемся и уточним детали.'],
+    ['Замер', 'Замер платный. Если закажете дверь у нас, его стоимость компенсируем в цене двери. Можно замерить проём самому по нашей инструкции.'],
+    ['Доставка', 'Дверь в наличии привезём за 1–3 дня, под заказ — за 2–4 недели.'],
+    ['Монтаж', 'Установим дверь и проверим, как она закрывается и работают замки.'],
+    ['Оплата', 'Платите после монтажа: наличными или переводом. Двери под заказ — с предоплатой 50–70%.'],
+  ];
+  return `<section class="panel how"><h2>Как мы работаем</h2>
+    ${steps.map(([title, text], i) => `<div class="step"><span class="num">${i + 1}</span><div><h3>${title}</h3><p>${text}</p></div></div>`).join('')}
+  </section>`;
+}
+
+function renderFavorites() {
+  if (favorites.some((id) => id.startsWith('m')) && !state.hardwareLoaded) {
+    ensureHardware().then(renderFavorites);
+    return;
+  }
+  const items = knownItems(favorites);
+  view.innerHTML = `<a class="back" href="#/">← Каталог</a><h1>Избранное${items.length ? ` <span class="muted">${items.length}</span>` : ''}</h1>
+    ${items.length
+    ? `<p class="muted" style="margin:6px 0 12px">Хранится на этом устройстве${cloudStorage() ? ' и в вашем Telegram' : ''}. Чтобы сравнить двери, откройте карточку и нажмите «Сравнить».</p>
+      ${compare.length ? `<a class="btn ghost" href="#/compare" style="margin-bottom:12px">Открыть сравнение (${compare.length})</a>` : ''}
+      <div class="grid">${items.map(productCard).join('')}</div>`
+    : `<div class="empty"><p class="muted">Здесь пока пусто. Нажмите ♥ на карточке двери, чтобы сохранить её.</p><a class="btn" href="#/" style="margin-top:12px">В каталог</a></div>`}`;
+}
+
+function renderCompare() {
+  const items = knownItems(compare);
+  if (items.length < 2) {
+    view.innerHTML = `<a class="back" href="#/">← Каталог</a><h1>Сравнение</h1>
+      <div class="empty"><p class="muted">Добавьте 2–3 двери: откройте карточку и нажмите «Сравнить».${items.length ? ` Сейчас в сравнении: ${esc(items[0].name)}.` : ''}</p>
+      <a class="btn" href="#/" style="margin-top:12px">В каталог</a></div>`;
+    bindCompareRemove();
+    return;
+  }
+  view.innerHTML = `<a class="back" href="#/">← Каталог</a><h1>Сравнение</h1>
+    <section class="panel cmp" style="--n:${items.length}">
+      <div class="cmp-head">${items.map((item) => `<div class="cmp-item">
+        <a href="#/item/${item.id}"><span class="cmp-photo">${item.images[0] ? `<img src="${thumb(item.images[0])}" alt="" loading="lazy">` : '<span class="noimg">Фото уточняется</span>'}</span>
+        <b>${esc(item.name)}</b></a>
+        <button type="button" class="link small" data-uncompare="${esc(item.id)}">Убрать</button></div>`).join('')}</div>
+      ${compareRows(items).map((row) => `<div class="cmp-row"><span class="cmp-label">${esc(row.label)}</span>
+        <div class="cmp-vals">${row.values.map((value) => `<span>${esc(value)}</span>`).join('')}</div></div>`).join('')}
+    </section>
+    ${items.length < COMPARE_MAX ? '<p class="muted" style="margin-top:10px">Можно добавить ещё одну дверь: откройте её карточку и нажмите «Сравнить».</p>' : ''}`;
+  bindCompareRemove();
+}
+
+function bindCompareRemove() {
+  view.querySelectorAll('[data-uncompare]').forEach((button) => button.addEventListener('click', () => {
+    compare = compare.filter((id) => id !== button.dataset.uncompare);
+    save('compare', compare);
+    renderCompare();
+  }));
 }
 
 // Пара отзывов о похожей покупке: решение принимается здесь, а не на вкладке «Отзывы».
@@ -453,6 +611,7 @@ function renderMeasure() {
         <p>Измерьте глубину проёма. Она нужна, чтобы подобрать доборы.</p></div></div>
       <div class="step"><span class="num">5</span><div><h3>Сторона открывания</h3>
         <p>Встаньте снаружи, лицом к двери, которая открывается на вас. Петли слева: дверь левая. Петли справа: правая.</p><div class="figure">${figures.side}</div></div></div>
+      <p class="note">📷 Сфотографируйте проём и старую дверь. После заявки пришлите 1–2 фото в чат — так посчитаем точнее.</p>
     </section>
     <section class="panel">
       <h2>Подберём размер</h2>
@@ -584,7 +743,8 @@ function checkoutPane(step) {
       ${pickOptions('when', TIMINGS.map((v) => [v, v]))}
       <span class="label">Замер</span>
       ${pickOptions('measured', [[MEASURE_SELF, `${MEASURE_SELF}: бесплатно`], [MEASURE_NEEDED, MEASURE_NEEDED]], opening ? MEASURE_SELF : undefined)}
-      <p class="muted" style="margin-top:8px">${SAVING_TEXT} <a href="#/measure">Инструкция</a></p>`;
+      <p class="muted" style="margin-top:8px">${SAVING_TEXT} <a href="#/measure">Инструкция</a></p>
+      <p class="note">📷 Сфотографируйте проём и старую дверь: после заявки пришлите 1–2 фото в чат, так посчитаем точнее.</p>`;
   }
   if (step === 'contacts') {
     return `<label><span class="label">Имя</span><input name="name" autocomplete="name" value="${esc(form.name ?? user?.first_name ?? '')}"></label>
@@ -731,7 +891,8 @@ function openChat(link) {
 
 function adSource() {
   // Метка канала из рекламной ссылки: t.me/бот/приложение?startapp=метка
-  return tg()?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('src') || '';
+  const param = tg()?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('src') || '';
+  return itemFromStartParam(param) ? 'share' : param;
 }
 
 function submitOrder(form) {
@@ -756,6 +917,7 @@ function submitOrder(form) {
     state.order = text;
     state.orderSent = sent === 'bot';
     state.orderEstimate = estimateBlock;
+    state.photoHint = hasDoors(cart, find);
     setCart([]);
     tg()?.HapticFeedback?.notificationOccurred('success');
     location.hash = '#/done';
@@ -795,6 +957,7 @@ function renderDone() {
   if (state.orderSent) {
     view.innerHTML = `${topbar()}<section class="panel stack"><h1>Заказ принят</h1>
       <p>Спасибо! Мы получили заказ и свяжемся с вами, чтобы подтвердить цену, замер и монтаж.</p>
+      ${state.photoHint ? `<p class="note">📷 ${PHOTO_HINT}</p>` : ''}
       ${state.orderEstimate ? `<div class="estimate">${state.orderEstimate}</div>` : ''}
       ${cashbackBanner()}
       <a class="btn" href="#/">Вернуться в каталог</a></section>`;
@@ -802,6 +965,7 @@ function renderDone() {
   }
   view.innerHTML = `${topbar()}<section class="panel stack"><h1>Осталось отправить</h1>
     <p>Мы открыли чат с готовым сообщением. Нажмите «Отправить», иначе заявка до нас не дойдёт.</p>
+    ${state.photoHint ? `<p class="note">📷 ${PHOTO_HINT}</p>` : ''}
     <button class="btn" id="reopen">Открыть чат ещё раз</button>
     <button class="btn ghost" id="copy">Скопировать текст заявки</button>
     ${state.orderEstimate ? `<div class="estimate">${state.orderEstimate}</div>
@@ -881,6 +1045,7 @@ function bindRequest(kind, groups) {
       state.order = text;
       state.orderSent = sent === 'bot';
       state.orderEstimate = '';
+      state.photoHint = kind === 'custom';
       tg()?.HapticFeedback?.notificationOccurred('success');
       location.hash = '#/done';
     });
@@ -959,7 +1124,8 @@ function renderAbout() {
       <div><b>Гарантия 1 год</b><span>согласно паспорту двери</span></div>
       <div><b>Паспорт</b><span>прилагается к каждой двери</span></div>
     </section>
-    <a class="btn ghost" href="${PDF_URL}" target="_blank" rel="noopener" download>Скачать каталог PDF</a>
+    ${howWeWork()}
+    <a class="btn ghost" href="${PDF_URL}" target="_blank" rel="noopener" download style="margin-top:12px">Скачать каталог PDF</a>
     <section class="panel"><h3>В каталоге</h3><p class="muted" style="margin-top:4px">YoDoors, Уральские двери, Райтвер, BIST, ELARTUM, фурнитура Morelli</p></section>
     <a class="btn" href="${TELEGRAM_URL}" target="_blank" rel="noopener" style="margin-top:12px">Написать в Telegram</a>
     <p class="muted" style="margin-top:12px">Почта: <b>${CONTACT.email}</b></p>
@@ -1103,6 +1269,8 @@ function route() {
   else if (page === 'custom') renderCustom();
   else if (page === 'wholesale') renderWholesale();
   else if (page === 'about') renderAbout();
+  else if (page === 'favorites') renderFavorites();
+  else if (page === 'compare') renderCompare();
   else renderCatalog();
   const app = tg();
   if (app?.BackButton) {
@@ -1217,7 +1385,42 @@ function connectTelegram() {
   // На телефоне без полосы Telegram сверху. На компьютере оставляем обычное окно.
   if (app.isVersionAtLeast?.('8.0') && ['ios', 'android'].includes(app.platform)) app.requestFullscreen?.();
   app.BackButton?.onClick(() => { tapFeedback(); history.back(); });
+  openSharedItem(app.initDataUnsafe?.start_param);
+  syncFavorites();
   route();
+}
+
+// Ссылка «Поделиться» ведёт сразу на модель, а «Назад» возвращает в каталог. Один раз за запуск.
+function openSharedItem(param) {
+  const id = itemFromStartParam(param);
+  if (!id) return;
+  try {
+    if (sessionStorage.getItem('shared-opened') === id) return;
+    sessionStorage.setItem('shared-opened', id);
+  } catch {
+    // Без sessionStorage просто откроем модель.
+  }
+  history.replaceState(null, '', '#/');
+  history.pushState(null, '', `#/item/${id}`);
+}
+
+// Избранное в облаке Telegram: тот же список на телефоне и компьютере.
+function syncFavorites() {
+  const cloud = cloudStorage();
+  if (!cloud) return;
+  cloud.getItem('favorites', (error, value) => {
+    if (error) return;
+    const remote = value ? parseIds(value) : null;
+    if (!remote) {
+      if (favorites.length) cloud.setItem('favorites', JSON.stringify(favorites), () => {});
+      return;
+    }
+    if (JSON.stringify(remote) === JSON.stringify(favorites)) return;
+    favorites = remote;
+    save('favorites', favorites);
+    const page = location.hash.split('/')[1] || '';
+    if (['', 'favorites', 'item'].includes(page)) route();
+  });
 }
 
 async function start() {

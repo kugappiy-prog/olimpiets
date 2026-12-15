@@ -308,3 +308,40 @@ dialog .btn { margin-top: 10px; }
 .phone input { border-radius: 0 14px 14px 0; letter-spacing: .02em; }
 .phone:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 14px; }
 .phone input:focus-visible { outline: none; }
+
+/* Избранное, сравнение, «Вы смотрели», «Как мы работаем» */
+.card-wrap { position: relative; display: flex; flex-direction: column; }
+.card-wrap .card { flex: 1; }
+.fav { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #172B3A; cursor: pointer; }
+.fav svg { box-sizing: border-box; width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: rgba(255, 255, 255, .92); box-shadow: 0 1px 3px rgba(23, 43, 58, .18); }
+.fav svg path, .act svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fav[aria-pressed="true"] { color: var(--orange); }
+.fav[aria-pressed="true"] svg path, .act[data-fav][aria-pressed="true"] svg path { fill: currentColor; }
+.fav:focus-visible, .act:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 12px; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.act { flex: 1 1 0; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; white-space: nowrap; font-size: 12.5px; gap: 5px; border: 0; border-radius: 12px; background: var(--soft); color: var(--text); font: 600 13px/1.2 var(--body); cursor: pointer; }
+.act svg { flex: none; width: 18px; height: 18px; }
+.act[aria-pressed="true"] { background: var(--brand); color: #fff; }
+.act-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.act-note button.link.small { padding: 6px 0; }
+.pill .count { margin-left: 6px; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--brand); color: #fff; font-size: 12px; text-align: center; }
+.pill .count[hidden] { display: none; }
+.seen { margin-top: 14px; }
+.mini-row { display: flex; gap: 10px; overflow-x: auto; margin: 8px -16px 0; padding: 2px 16px; scrollbar-width: none; }
+.mini-row::-webkit-scrollbar { display: none; }
+.mini { flex: 0 0 108px; display: flex; flex-direction: column; padding: 6px 6px 8px; border-radius: 14px; background: var(--card); color: inherit; text-decoration: none; }
+.mini-photo, .cmp-photo { display: flex; aspect-ratio: 3 / 4; padding: 6px; border-radius: 10px; background: var(--photo); overflow: hidden; }
+.mini-photo img, .cmp-photo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; mix-blend-mode: multiply; }
+.mini-photo .noimg, .cmp-photo .noimg { margin: auto; font-size: 11px; color: #5B6B78; text-align: center; }
+.mini-name { margin-top: 6px; font-size: 12px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mini b { margin-top: 2px; font: 700 13px/1.2 var(--heading); }
+.how { margin-top: 16px; }
+.how .step + .step { margin-top: 14px; }
+.how .step p { margin-top: 2px; font-size: 14px; color: var(--muted); }
+.cmp-head, .cmp-vals { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+.cmp-item a { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
+.cmp-item b { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.cmp-item button.link.small { min-height: 36px; padding: 4px 0 0; font-size: 13px; }
+.cmp-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cmp-label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cmp-vals span { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
