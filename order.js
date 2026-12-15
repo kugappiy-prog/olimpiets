@@ -15,12 +15,39 @@ export const TIMINGS = ['Как можно скорее', 'В течение 2 �
 const clean = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const money = (value) => `${value.toLocaleString('ru-RU').replace(/\s/g, ' ')} ₽`;
 
-export function normalizePhone(value) {
-  const digits = String(value ?? '').replace(/\D/g, '');
-  if (digits.length === 10) return `+7${digits}`;
-  if (digits.length === 11 && /^[78]/.test(digits)) return `+7${digits.slice(1)}`;
-  return null;
+// 10 цифр номера без +7. Лишние 8 или 7 в начале (привычка или автозаполнение) отбрасываем.
+export function phoneDigits(value) {
+  let digits = String(value ?? '').replace(/\D/g, '');
+  if (digits.length > 10 && /^[78]/.test(digits)) digits = digits.slice(1);
+  return digits.slice(0, 10);
 }
+
+export function normalizePhone(value) {
+  const raw = String(value ?? '').replace(/\D/g, '');
+  if (raw.length !== 10 && !(raw.length === 11 && /^[78]/.test(raw))) return null;
+  return `+7${phoneDigits(raw)}`;
+}
+
+// Маска для поля ввода после неизменяемого «+7»: (911) 000-00-00.
+export function maskPhone(value) {
+  const d = phoneDigits(value);
+  if (!d) return '';
+  let out = `(${d.slice(0, 3)}`;
+  if (d.length > 3) out += `) ${d.slice(3, 6)}`;
+  if (d.length > 6) out += `-${d.slice(6, 8)}`;
+  if (d.length > 8) out += `-${d.slice(8, 10)}`;
+  return out;
+}
+
+// Телефон в сообщении: +7 911 000-00-00.
+export function formatPhone(value) {
+  const phone = normalizePhone(value);
+  if (!phone) return '';
+  const d = phone.slice(2);
+  return `+7 ${d.slice(0, 3)} ${d.slice(3, 6)}-${d.slice(6, 8)}-${d.slice(8)}`;
+}
+
+const PHONE_PROBLEM = 'Введите номер полностью: 10 цифр после +7';
 
 // Шаги оформления: для фурнитуры условия монтажа не спрашиваем.
 export const STEP_TITLES = { install: 'Условия монтажа', timing: 'Сроки и замер', contacts: 'Контакты', finish: 'Подтверждение' };
@@ -42,7 +69,7 @@ export function stepProblem(step, form) {
   }
   if (step === 'contacts') {
     if (!clean(form.name, 80)) return 'Укажите имя';
-    if (!normalizePhone(form.phone)) return 'Проверьте номер телефона';
+    if (!normalizePhone(form.phone)) return PHONE_PROBLEM;
     if (!clean(form.address, 200)) return 'Укажите адрес или ЖК';
   }
   if (step === 'finish') {
@@ -61,37 +88,50 @@ export function validateOrder(form, lines, findItem) {
   return null;
 }
 
-function lineText(line, item) {
+function lineText(line, item, index) {
   const price = line.custom ? null : (line.price ?? item.price);
-  const head = [`• ${item.name}`, line.color, line.size && `${line.size.replace('x', '×')}${line.custom ? ' (заказной)' : ''}`, line.side?.toLowerCase()].filter(Boolean).join(', ');
-  const rows = [`${head}, ${line.qty} шт.: ${price ? money(price * line.qty) : 'цена по запросу'}`];
-  if (line.stock !== undefined && line.stock !== null) rows.push(`  ${line.stock > 0 ? `На складе: ${line.stock} шт.` : 'Под заказ'}`);
-  if (line.sku) rows.push(`  Артикул: ${line.sku}`);
-  if (line.note) rows.push(`  ${clean(line.note, 200)}`);
+  const size = line.size && `${line.size.replace('x', '×')}${line.custom ? ' (заказной)' : ''}`;
+  const head = [item.name, line.color, size, line.side?.toLowerCase(), `${line.qty} шт.`].filter(Boolean).join(' · ');
+  const rows = [`${index + 1}. ${head} — ${price ? money(price * line.qty) : 'цена по запросу'}`];
+  const extra = [];
+  if (line.stock !== undefined && line.stock !== null) extra.push(line.stock > 0 ? `На складе: ${line.stock} шт.` : 'Под заказ');
+  if (line.sku) extra.push(`Артикул ${line.sku}`);
+  if (line.note) extra.push(clean(line.note, 200));
+  if (extra.length) rows.push(`    ${extra.join(' · ')}`);
   return rows;
+}
+
+// Откуда пришёл клиент: служебная строка в самом конце сообщения.
+export function sourceText(source) {
+  const label = clean(source, 64);
+  if (!label) return '';
+  return label === 'bot' ? '— Откуда: Telegram-бот' : `— Откуда: реклама, метка ${label}`;
 }
 
 export function orderText(form, lines, findItem) {
   const doors = hasDoors(lines, findItem);
   const sum = estimate(lines, form, findItem);
-  const out = ['Здравствуйте! Хочу заказать продукт с вашего сайта.', '', 'Выбранный продукт:'];
-  for (const line of lines) out.push(...lineText(line, findItem(line.id)));
-  out.push('', 'Сумма:', `Товар: ${money(sum.goods)}${sum.unpriced ? ' + позиции по запросу' : ''}`);
+  const items = lines.map((line) => findItem(line.id));
+  const onlyHardware = items.every((item) => item.kind !== 'door');
+  const title = onlyHardware ? '🔩 Фурнитура' : items.length > 1 ? '🚪 Заказ' : '🚪 Дверь';
+  const out = ['Здравствуйте! Хочу заказать продукт с вашего сайта.', '', title];
+  lines.forEach((line, i) => out.push(...lineText(line, items[i], i)));
+  out.push('', '💰 Сумма', `Товар: ${money(sum.goods)}${sum.unpriced ? ' + позиции по запросу' : ''}`);
   if (doors) {
     out.push(`Монтаж и услуги: ${rangeText(sum.services)}${sum.kmUnknown ? ' + км за КАД' : ''}${sum.interiorInstall ? ' + монтаж межкомнатных вручную' : ''}`);
     out.push(`Всего примерно: ${rangeText(sum.total)}`);
   }
-  out.push('', 'Мои данные:', `Имя: ${clean(form.name, 80)}`, `Телефон: ${normalizePhone(form.phone)}`, `Адрес: ${clean(form.address, 200)}`);
+  out.push('', '👤 Контакты', clean(form.name, 80), formatPhone(form.phone), clean(form.address, 200));
   if (doors) {
     const km = form.zone === 'out' && Number.parseInt(form.km, 10) > 0 ? `, ${Number.parseInt(form.km, 10)} км` : '';
     const floor = form.lift === 'house' ? '' : `, этаж ${Number.parseInt(form.floor, 10)}`;
     const disposal = form.old !== 'no' && form.disposal ? ', с утилизацией' : '';
-    out.push('', 'Монтаж:', `Район: ${ZONES[form.zone]}${km}`, `Лифт: ${LIFTS[form.lift]}${floor}`, `Старая дверь: ${OLD_DOORS[form.old]}${disposal}`, `Когда: ${form.when}`, `Замер: ${form.measured}`);
+    out.push('', '🔧 Монтаж', `Район: ${ZONES[form.zone]}${km}`, `Лифт: ${LIFTS[form.lift]}${floor}`, `Старая дверь: ${OLD_DOORS[form.old]}${disposal}`, `Когда: ${form.when}`, `Замер: ${form.measured}`);
     if (form.opening) out.push(`Проём: ${form.opening}`);
   }
-  out.push('', `Оплата: ${PAYMENTS[form.payment]}`);
-  if (clean(form.comment, 300)) out.push('', `Комментарий: ${clean(form.comment, 300)}`);
-  if (form.source) out.push('', `Источник: ${clean(form.source, 64)}`);
+  out.push('', '💳 Оплата', doors ? `${PAYMENTS[form.payment]} после монтажа` : PAYMENTS[form.payment]);
+  if (clean(form.comment, 300)) out.push('', '💬 Комментарий', clean(form.comment, 300));
+  if (sourceText(form.source)) out.push('', sourceText(form.source));
   return out.join('\n');
 }
 
@@ -104,7 +144,7 @@ export const CLIENT_TYPES = ['Застройщик, подрядчик', 'УК, 
 
 export function validateRequest(kind, form) {
   if (!clean(form.name, 80)) return 'Укажите имя';
-  if (!normalizePhone(form.phone)) return 'Проверьте номер телефона';
+  if (!normalizePhone(form.phone)) return PHONE_PROBLEM;
   if (kind === 'custom') {
     if (!form.purpose) return 'Укажите, куда нужна дверь';
     if (!(Number.parseInt(form.width, 10) >= 500 && Number.parseInt(form.height, 10) >= 1500)) return 'Укажите ширину и высоту в миллиметрах, например 900 и 2100';
@@ -134,7 +174,7 @@ export function requestText(kind, form) {
     if (clean(form.wishes, 300)) out.push(`Какие двери: ${clean(form.wishes, 300)}`);
     out.push(`Сроки: ${form.when}`);
   }
-  out.push('', `Имя: ${clean(form.name, 80)}`, `Телефон: ${normalizePhone(form.phone)}`);
-  if (form.source) out.push(`Источник: ${clean(form.source, 64)}`);
+  out.push('', '👤 Контакты', clean(form.name, 80), formatPhone(form.phone));
+  if (sourceText(form.source)) out.push('', sourceText(form.source));
   return out.join('\n');
 }

@@ -1,6 +1,6 @@
 import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612150934';
 import { doorsFit, measureFigures } from './measure.js?v=202612150934';
-import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest } from './order.js?v=202612150934';
+import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612150934';
 import { MEASURE_NEEDED, MEASURE_SAVING, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612150934';
 
 // Адрес приёма заказов (Cloudflare Worker). Пока пусто, заявка уходит сообщением в чат.
@@ -588,12 +588,12 @@ function checkoutPane(step) {
   }
   if (step === 'contacts') {
     return `<label><span class="label">Имя</span><input name="name" autocomplete="name" value="${esc(form.name ?? user?.first_name ?? '')}"></label>
-      <label><span class="label">Телефон</span><input name="phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" value="${esc(form.phone ?? '')}"></label>
+      ${phoneField(form.phone)}
       <label><span class="label">Адрес или ЖК</span><input name="address" autocomplete="street-address" value="${esc(form.address ?? '')}"></label>`;
   }
   return `<span class="label">Как удобнее оплатить после монтажа</span>
     ${pickOptions('payment', Object.entries(PAYMENTS))}
-    <label><span class="label">Комментарий</span><textarea name="comment" placeholder="Удобное время, пожелания"></textarea></label>
+    <label><span class="label">Комментарий</span><textarea name="comment" placeholder="Например: звонить с 17:00"></textarea></label>
     <div class="estimate" id="estimate" aria-live="polite"></div>
     <p class="note">${WARRANTY_TEXT}</p>
     <label class="check"><input type="checkbox" name="consent"><span>Даю согласие на обработку персональных данных по <a href="#/privacy">политике</a></span></label>`;
@@ -818,11 +818,35 @@ function renderDone() {
   copyButton('#copy-email', CONTACT.email, 'Не получилось: выделите почту выше');
 }
 
+// Телефон: «+7» стоит отдельно и не стирается, в поле только 10 цифр с маской.
+const phoneField = (value) => `<label><span class="label">Телефон</span><span class="phone"><span class="phone-prefix" aria-hidden="true">+7</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" aria-label="Телефон, 10 цифр после +7" placeholder="(___) ___-__-__" data-digits="${phoneDigits(value).length}" value="${esc(maskPhone(value))}"></span></label>`;
+
+document.addEventListener('input', (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || input.name !== 'phone') return;
+  // Сохраняем позицию курсора: считаем цифры до него и ставим его после стольких же цифр.
+  let before = phoneDigits(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
+  let raw = input.value;
+  // Стёрли скобку, пробел или дефис: стираем и цифру перед ними, иначе курсор застрянет на разделителе.
+  if (event.inputType === 'deleteContentBackward' && phoneDigits(raw).length === Number(input.dataset.digits ?? -1) && before > 0) {
+    const digits = phoneDigits(raw);
+    raw = digits.slice(0, before - 1) + digits.slice(before);
+    before -= 1;
+  }
+  const masked = maskPhone(raw);
+  input.dataset.digits = phoneDigits(masked).length;
+  if (masked === input.value) return;
+  input.value = masked;
+  let pos = 0;
+  for (let seen = 0; pos < masked.length && seen < before; pos += 1) if (/\d/.test(masked[pos])) seen += 1;
+  input.setSelectionRange(pos, pos);
+});
+
 function contactFields() {
   const form = load('contact', {});
   const user = tg()?.initDataUnsafe?.user;
   return `<label><span class="label">Имя</span><input name="name" autocomplete="name" value="${esc(form.name ?? user?.first_name ?? '')}"></label>
-    <label><span class="label">Телефон</span><input name="phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" value="${esc(form.phone ?? '')}"></label>`;
+    ${phoneField(form.phone)}`;
 }
 
 const requestFooter = `<label class="check"><input type="checkbox" name="consent"><span>Даю согласие на обработку персональных данных по <a href="#/privacy">политике</a></span></label>

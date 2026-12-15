@@ -302,3 +302,9 @@ dialog .btn { margin-top: 10px; }
 #tabs svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #tabs a[aria-current="page"] { background: var(--soft); color: var(--link); }
 #tabs b { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--orange); color: #172B3A; font-size: 11px; line-height: 17px; text-align: center; }
+
+.phone { display: flex; align-items: stretch; }
+.phone-prefix { display: flex; align-items: center; padding: 0 12px 0 14px; border: 1.5px solid var(--line); border-right: 0; border-radius: 14px 0 0 14px; background: var(--soft); color: var(--text); font: 600 16px/1 var(--body); }
+.phone input { border-radius: 0 14px 14px 0; letter-spacing: .02em; }
+.phone:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 14px; }
+.phone input:focus-visible { outline: none; }
