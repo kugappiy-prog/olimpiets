@@ -91,7 +91,7 @@ export function estimate(lines, answers, findItem) {
   const outside = answers.zone === 'out';
   const km = Number.parseInt(answers.km, 10) > 0 ? Number.parseInt(answers.km, 10) : 0;
   if (doors) {
-    if (needMeasure) add('Замер', PRICES.measure);
+    // Замер компенсируем в цене двери при заказе (Яков, 15.12): в сумму его не добавляем.
     if (needMeasure && outside) add('Выезд замерщика за КАД', PRICES.perKm, km);
     add('Доставка', PRICES.delivery);
     if (outside) add('Доставка за КАД', PRICES.perKm, km);
@@ -114,6 +114,7 @@ export function estimate(lines, answers, findItem) {
     unpriced,
     kmUnknown: Boolean(doors && outside && !km),
     interiorInstall,
-    saving: doors && !needMeasure ? MEASURE_SAVING : 0,
+    // Раз замер не входит в сумму, «экономию» на нём в расчёте не показываем.
+    saving: 0,
   };
 }
