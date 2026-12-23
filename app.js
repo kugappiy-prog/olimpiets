@@ -1,8 +1,8 @@
-import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612151459';
-import { doorsFit, measureFigures } from './measure.js?v=202612151459';
-import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612151459';
-import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612151459';
-import { MEASURE_NEEDED, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612151459';
+import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612230823';
+import { doorsFit, measureFigures } from './measure.js?v=202612230823';
+import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612230823';
+import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612230823';
+import { MEASURE_NEEDED, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612230823';
 
 // Адрес приёма заказов (Cloudflare Worker). Пока пусто, заявка уходит сообщением в чат.
 const API_URL = '';
@@ -18,7 +18,7 @@ const PAGE_SIZE = 40;
 const SIDE_KEYS = { 'Левая': 'L', 'Правая': 'R' };
 const CONTACT = { email: 'kugappiy@yandex.ru', telegram: 'jamesanji' };
 const TELEGRAM_URL = `https://t.me/${CONTACT.telegram}`;
-const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612151459', location.href).href;
+const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612230823', location.href).href;
 const MEASURE_TEXT = 'Замерьте проём сами по инструкции или вызовите замерщика: при заказе двери замер бесплатный.';
 const WARRANTY_TEXT = 'Гарантия 1 год согласно паспорту двери. Паспорт прилагается к каждой двери.';
 const CASHBACK_MAX = '5 000 ₽';
@@ -123,19 +123,6 @@ function topbar() {
   </header>`;
 }
 
-// У двустворчатых и обычных дверей бывает одно имя: в карточке такие различаем по размеру.
-function duplicateNames() {
-  if (!state.duplicates) {
-    const seen = new Set();
-    state.duplicates = new Set();
-    for (const { name } of state.catalog.items) {
-      if (seen.has(name)) state.duplicates.add(name);
-      seen.add(name);
-    }
-  }
-  return state.duplicates;
-}
-
 // Превью лежит рядом с полным фото в папке t. Двери с двумя фото показываем сразу с обеих сторон.
 const thumb = (src) => src.replace(/([^/]+)$/, 't/$1');
 const SIDES = ['Снаружи', 'Внутри'];
@@ -153,10 +140,10 @@ function productCard(item) {
       : '<span class="noimg">Фото уточняется</span>';
   const facts = item.kind === 'door' ? doorFacts(item).slice(0, 2).join(' · ') : '';
   const stock = item.stockKnown ? `<div class="badge ${item.stockTotal > 0 ? 'in' : 'out'}">${item.stockTotal > 0 ? 'В наличии' : 'Под заказ'}</div>` : '';
-  return `<div class="card-wrap"><a class="card" href="#/item/${item.id}">
-    <div class="photo">${image}</div>
+  return `<div class="card-wrap" data-id="${esc(item.id)}"><a class="card" href="#/item/${item.id}">
+    <div class="photo${item.images[0] ? '' : ' ready'}">${image}</div>
     <div class="price">${item.price ? money(item.price) : 'Цена по запросу'}</div>
-    <div class="title">${esc(item.name)}${duplicateNames().has(item.name) ? `, ${esc(item.sizes.map(sizeLabel).join(', '))}` : ''}</div>
+    <div class="title">${esc(item.name)}</div>
     <div class="tags">${esc(facts || item.series)}</div>
     ${stock}
   </a>${favButton(item.id)}</div>`;
@@ -256,17 +243,53 @@ function refreshCatalog({ panel = false } = {}) {
   view.querySelector('#filter-bar').innerHTML = renderFilterBar();
   view.querySelector('#results').innerHTML = catalogGrid();
   if (panel) view.querySelector('#filter-panel').innerHTML = state.filtersOpen ? filterPanel() : '';
+  revealCards();
 }
+
+// Плавное появление карточек. Уже показанные при перерисовке не мигают, при «меньше движения» не анимируем.
+const motionOK = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window;
+const revealed = new Set();
+const revealer = motionOK ? new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add('in');
+    revealed.add(entry.target.dataset.id);
+    revealer.unobserve(entry.target);
+  }
+}, { rootMargin: '0px 0px -6% 0px' }) : null;
+
+function revealCards() {
+  if (!revealer) return;
+  let column = 0;
+  view.querySelectorAll('.card-wrap[data-id]:not(.reveal)').forEach((el) => {
+    if (revealed.has(el.dataset.id)) return;
+    el.classList.add('reveal');
+    el.style.setProperty('--d', `${(column++ % 2) * 70}ms`);
+    revealer.observe(el);
+  });
+}
+
+// Фото в карточке проявляется после загрузки, до этого на его месте мягкий шиммер.
+function markPhotoReady(box) {
+  if (box && [...box.querySelectorAll('img')].every((img) => img.complete)) box.classList.add('ready');
+}
+document.addEventListener('load', (event) => {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement) || !img.closest('.card .photo')) return;
+  img.classList.add('loaded');
+  markPhotoReady(img.closest('.photo'));
+}, true);
 
 function renderCatalog() {
   view.innerHTML = `${topbar()}
-    <section class="hero slim">
+    <section class="hero slim photo">
+      <img class="hero-photo" src="media/hero-door.webp" alt="" width="360" height="480" fetchpriority="high">
       <h1>Двери, которые подходят</h1>
       <p class="lead">С&nbsp;установкой в&nbsp;СПб и&nbsp;ЛО. Оплата после монтажа, гарантия 1&nbsp;год.</p>
       <a class="btn pick-btn" href="#/pick">Подобрать дверь за минуту</a>
     </section>
     <nav class="quick" aria-label="Полезное">
-      <a class="pill hot" href="#/works">Кэшбэк до ${CASHBACK_MAX}</a>
+      <a class="pill accent" href="#/works">Кэшбэк до ${CASHBACK_MAX}</a>
       <a class="pill" href="#/favorites">Избранное${favorites.length ? ` <b class="count" data-fav-count>${favorites.length}</b>` : ' <b class="count" data-fav-count hidden></b>'}</a>
       ${compare.length ? `<a class="pill" href="#/compare">Сравнение <b class="count">${compare.length}</b></a>` : ''}
       <a class="pill" href="${PDF_URL}" target="_blank" rel="noopener" download>Скачать каталог PDF</a>
@@ -290,7 +313,7 @@ function renderCatalog() {
 
 function stockBadge(count) {
   if (count === null) return '<p class="stock out">Под заказ</p>';
-  return count > 0 ? `<p class="stock in">На складе: ${count} шт.</p>` : '<p class="stock out">Под заказ</p>';
+  return count > 0 ? '<p class="stock in">В наличии</p>' : '<p class="stock out">Под заказ</p>';
 }
 
 function renderItem(id) {
@@ -328,26 +351,29 @@ function renderItem(id) {
   const count = isHardware || custom ? null : stockFor(variant, draft.size, draft.side);
   const sideLabel = (side) => {
     const qty = variant ? stockFor(variant, draft.size, side) : null;
-    return qty === null ? '' : qty > 0 ? `<small>${qty} шт.</small>` : '<small>под заказ</small>';
+    return qty === null ? '' : qty > 0 ? '<small>есть</small>' : '<small>под заказ</small>';
   };
   const sizeCount = (size) => {
     const qty = variant ? stockFor(variant, size) : null;
-    return qty === null ? '' : `<small>${qty > 0 ? `${qty} шт.` : 'под заказ'}</small>`;
+    return qty === null ? '' : `<small>${qty > 0 ? 'есть' : 'под заказ'}</small>`;
   };
   view.innerHTML = `<a class="back" href="#/">← Каталог</a>
     ${isTwoSided(item, images)
     ? `<div class="sides">${SIDES.map((side, i) => `<figure><img src="${images[i]}" alt="${esc(item.name)}, ${side.toLowerCase()}"><figcaption>${side}</figcaption></figure>`).join('')}</div>`
     : `<div class="gallery">${images.map((src) => `<img src="${src}" alt="${esc(item.name)}" loading="lazy">`).join('')}</div>`}
+    <div class="item-actions">
+      <button type="button" class="act" data-fav="${esc(id)}" aria-pressed="${favorites.includes(id)}">${HEART}<span>Избранное</span></button>
+      ${isHardware ? '' : `<button type="button" class="act" id="compare" aria-pressed="${inCompare}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg><span>Сравнить</span></button>`}
+      <button type="button" class="act" id="share" aria-expanded="false" aria-controls="share-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6"/></svg><span>Поделиться</span></button>
+    </div>
+    <div class="share-menu" id="share-menu" hidden>
+      <button type="button" class="btn" id="share-send">${tg()?.initData ? 'Отправить в Telegram' : 'Отправить'}</button>
+      <button type="button" class="btn ghost" id="copy-link">Скопировать ссылку</button>
+    </div>
+    <p class="act-note" id="act-note" role="status">${compare.length >= 2 && !isHardware ? `<a href="#/compare">Открыть сравнение (${compare.length})</a>` : ''}</p>
     <section class="panel">
       <h1>${esc(item.name)}</h1>
       <p class="muted">${esc(item.series)}${item.sku ? ` · Артикул ${esc(item.sku)}` : ''}</p>
-      <div class="actions">
-        <button type="button" class="act" data-fav="${esc(id)}" aria-pressed="${favorites.includes(id)}">${HEART}<span>Избранное</span></button>
-        ${isHardware ? '' : `<button type="button" class="act" id="compare" aria-pressed="${inCompare}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg><span>Сравнить</span></button>`}
-        <button type="button" class="act" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6"/></svg><span>Поделиться</span></button>
-        <button type="button" class="act" id="copy-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v10H9zM5 15V5h10"/></svg><span>Скопировать ссылку</span></button>
-      </div>
-      <p class="act-note" id="act-note" role="status">${compare.length >= 2 && !isHardware ? `<a href="#/compare">Открыть сравнение (${compare.length})</a>` : ''}</p>
       <div class="bigprice">${price ? money(price) : 'Цена по запросу'}</div>
       ${isHardware ? '' : stockBadge(count)}
       ${isDoor && doorFacts(item).length ? `<ul class="facts-row">${doorFacts(item).map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>` : ''}
@@ -370,7 +396,7 @@ function renderItem(id) {
           ${['Левая', 'Правая', 'Не знаю'].map((side) => `<button class="opt" data-side="${side}" aria-pressed="${draft.side === side}">${side} ${side === 'Не знаю' || custom ? '' : sideLabel(side)}</button>`).join('')}
         </div>
         <p class="muted" style="margin-top:8px"><a href="#/measure">Как определить размер и сторону</a></p>` : ''}
-        ${state.stock.updated ? `<p class="muted" style="margin-top:8px">Наличие на ${esc(state.stock.updated)}</p>` : ''}`}
+`}
       ${isDoor ? `<p class="note">Монтаж этой двери: ${rangeText(PRICES[installKind(item, custom)])}. <a href="#/services">Все цены</a><br>${WARRANTY_TEXT}</p>
         ${item.attrs.panels ? '<p class="muted" style="margin-top:8px">Панели можно заменить: напишите пожелание в комментарии к заявке.</p>' : ''}` : ''}
       ${item.kind === 'interior' ? '<p class="note">Цена за полотно. Коробку, наличники и монтаж рассчитаем после заявки.</p>' : ''}
@@ -418,17 +444,23 @@ function renderItem(id) {
     save('compare', compare);
     rerender();
   });
-  view.querySelector('#share').addEventListener('click', () => shareItem(item));
+  // «Поделиться» раскрывает два варианта: отправить в Telegram и запасной, скопировать ссылку.
+  const shareButton = view.querySelector('#share');
+  const shareMenu = view.querySelector('#share-menu');
+  shareButton.addEventListener('click', () => {
+    shareMenu.hidden = !shareMenu.hidden;
+    shareButton.setAttribute('aria-expanded', String(!shareMenu.hidden));
+  });
+  view.querySelector('#share-send').addEventListener('click', () => shareItem(item));
   const copyLink = view.querySelector('#copy-link');
   copyLink.addEventListener('click', async () => {
-    const label = copyLink.querySelector('span');
     if (await copyText(shareLink(id))) {
       copyLink.classList.add('done');
-      label.textContent = 'Скопировано ✓';
+      copyLink.textContent = 'Ссылка скопирована ✓';
       tg()?.HapticFeedback?.notificationOccurred('success');
       setTimeout(() => {
         copyLink.classList.remove('done');
-        label.textContent = 'Скопировать ссылку';
+        copyLink.textContent = 'Скопировать ссылку';
       }, 2000);
     } else {
       view.querySelector('#act-note').textContent = shareLink(id);
@@ -1283,6 +1315,9 @@ function route() {
   else if (page === 'favorites') renderFavorites();
   else if (page === 'compare') renderCompare();
   else renderCatalog();
+  revealCards();
+  window.hideSplash?.();
+  view.removeAttribute('aria-busy');
   const app = tg();
   if (app?.BackButton) {
     if (page) app.BackButton.show();
@@ -1348,7 +1383,9 @@ document.addEventListener('error', (event) => {
   const stub = document.createElement('span');
   stub.className = 'noimg';
   stub.textContent = 'Фото уточняется';
+  const box = img.closest('.card .photo');
   img.replaceWith(stub);
+  markPhotoReady(box);
 }, true);
 
 // Лёгкая вибрация на каждое нажатие: в Telegram через HapticFeedback, в браузере Android через vibrate.
@@ -1447,6 +1484,7 @@ async function start() {
     applyStock(state.catalog.items);
     if (cart.some((line) => line.sku)) await ensureHardware();
   } catch {
+    window.hideSplash?.();
     view.innerHTML = `<div class="empty"><h2>Каталог не загрузился</h2>
       <p class="muted" style="margin:8px 0">Проверьте интернет или напишите нам: ${CONTACT.email}</p></div>`;
     return;

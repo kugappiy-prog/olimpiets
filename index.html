@@ -8,13 +8,36 @@
   <meta name="theme-color" content="#172B3A">
   <link rel="icon" href="brand/icon-light.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=202612151459">
+  <link rel="preload" href="media/hero-door.webp" as="image">
+  <link rel="stylesheet" href="styles.css?v=202612230823">
   <!-- async: без VPN telegram.org может не открываться, приложение не должно этого ждать -->
   <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 </head>
 <body>
-  <main id="view"></main>
+  <!-- Заставка только при первом запуске за сессию; убирается, как только каталог готов, и не позже чем через секунду -->
+  <div id="splash" aria-hidden="true"><img src="logo.svg" alt=""><div class="splash-door"><i></i></div></div>
+  <script>
+    (function () {
+      var el = document.getElementById('splash');
+      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var seen = false;
+      try { seen = sessionStorage.getItem('splash') === '1'; sessionStorage.setItem('splash', '1'); } catch (e) {}
+      if (seen || calm) { el.remove(); return; }
+      var start = Date.now(), done = false;
+      window.hideSplash = function () {
+        if (done) return;
+        done = true;
+        setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 240); }, Math.max(0, 380 - (Date.now() - start)));
+      };
+      setTimeout(window.hideSplash, 1000);
+    })();
+  </script>
+  <main id="view" aria-busy="true">
+    <div class="sk sk-hero"></div>
+    <div class="sk-row"><div class="sk sk-pill"></div><div class="sk sk-pill"></div><div class="sk sk-pill"></div></div>
+    <div class="grid sk-grid"><div class="sk sk-card"><div class="sk-photo"><span></span><span></span></div><div class="sk-line"></div><div class="sk-line short"></div></div><div class="sk sk-card"><div class="sk-photo"><span></span><span></span></div><div class="sk-line"></div><div class="sk-line short"></div></div><div class="sk sk-card"><div class="sk-photo"><span></span><span></span></div><div class="sk-line"></div><div class="sk-line short"></div></div><div class="sk sk-card"><div class="sk-photo"><span></span><span></span></div><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+  </main>
   <nav id="tabs" aria-label="Разделы"></nav>
-  <script type="module" src="app.js?v=202612151459"></script>
+  <script type="module" src="app.js?v=202612230823"></script>
 </body>
 </html>
