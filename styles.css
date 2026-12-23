@@ -359,17 +359,25 @@ dialog .btn { margin-top: 10px; }
 .share-menu .btn.done { background: transparent; color: #1F7A3D; box-shadow: inset 0 0 0 1.5px #1F7A3D; }
 .act-note:empty { display: none; }
 
-/* Заставка первого запуска: логотип и открывающаяся створка, не дольше секунды */
-#splash { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; align-content: center; gap: 18px; background: var(--bg); transition: opacity .22s ease; }
-#splash.out { opacity: 0; pointer-events: none; }
-#splash img { width: 56px; height: 56px; }
-.splash-door { width: 46px; height: 74px; border: 3px solid var(--graphite); border-bottom: 0; border-radius: 4px 4px 0 0; perspective: 220px; }
-.splash-door i { display: block; width: 100%; height: 100%; background: var(--brand); transform-origin: left center; animation: door-open .6s cubic-bezier(.3, .7, .2, 1) .12s both; }
-.splash-door i::after { content: ''; position: absolute; right: 6px; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: #fff; }
-.splash-door i { position: relative; }
-@keyframes door-open { to { transform: rotateY(-68deg); } }
-:root[data-theme="dark"] .splash-door { border-color: #A7B4BE; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .splash-door { border-color: #A7B4BE; } }
+/* Приветствие первого запуска: логотип, открывающаяся дверь, «Добро пожаловать», около 3 секунд */
+#splash { position: fixed; z-index: 50; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: var(--bg); text-align: center; transition: opacity .4s ease, transform .4s ease; cursor: pointer; }
+#splash.out { opacity: 0; transform: scale(1.02); pointer-events: none; }
+.splash-logo { width: 44px; height: 44px; margin-bottom: 28px; animation: sp-in .5s ease both; }
+.splash-door { position: relative; width: 64px; height: 104px; border: 3px solid var(--graphite); border-bottom: 0; border-radius: 4px 4px 0 0; background: var(--subtle); perspective: 300px; animation: sp-in .5s ease .1s both; }
+.splash-door::after { content: ''; position: absolute; left: -14px; right: -14px; bottom: 0; height: 3px; background: var(--graphite); }
+.splash-door i { position: absolute; inset: 0; display: block; background: var(--brand); transform-origin: left center; animation: door-open 1.1s cubic-bezier(.45, 0, .2, 1) .5s both; }
+.splash-door i::after { content: ''; position: absolute; right: 8px; top: 52%; width: 9px; height: 3px; border-radius: 2px; background: #fff; }
+@keyframes door-open { to { transform: rotateY(-72deg); } }
+.splash-hi { margin: 32px 0 0; font: 700 26px/1.2 var(--heading); letter-spacing: -.01em; animation: sp-up .6s cubic-bezier(.2, .7, .2, 1) 1.2s both; }
+.splash-sub { margin: 8px 0 0; color: var(--muted); font-size: 15px; animation: sp-up .6s cubic-bezier(.2, .7, .2, 1) 1.5s both; }
+.splash-bar { width: 120px; height: 2px; margin-top: 36px; overflow: hidden; border-radius: 1px; background: var(--line); animation: sp-in .4s ease 1.6s both; }
+.splash-bar i { display: block; height: 100%; background: var(--brand); transform: scaleX(0); transform-origin: left; animation: sp-bar 1.5s linear 1.7s both; }
+@keyframes sp-in { from { opacity: 0; } }
+@keyframes sp-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes sp-bar { to { transform: scaleX(1); } }
+:root[data-theme="dark"] .splash-door, :root[data-theme="dark"] .splash-door::after { border-color: #A7B4BE; }
+:root[data-theme="dark"] .splash-door::after { background: #A7B4BE; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .splash-door { border-color: #A7B4BE; } :root:not([data-theme="light"]) .splash-door::after { background: #A7B4BE; } }
 
 /* Скелетоны, пока грузятся каталог и фото */
 .sk { position: relative; overflow: hidden; background: var(--card); }

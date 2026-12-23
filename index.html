@@ -14,8 +14,14 @@
   <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 </head>
 <body>
-  <!-- Заставка только при первом запуске за сессию; убирается, как только каталог готов, и не позже чем через секунду -->
-  <div id="splash" aria-hidden="true"><img src="logo.svg" alt=""><div class="splash-door"><i></i></div></div>
+  <!-- Приветствие при первом запуске за сессию: около 3 секунд, касание пропускает -->
+  <div id="splash" aria-hidden="true">
+    <img class="splash-logo" src="logo.svg" alt="">
+    <div class="splash-door"><i></i></div>
+    <p class="splash-hi">Добро пожаловать<span class="splash-name"></span></p>
+    <p class="splash-sub">Двери, которые подходят</p>
+    <div class="splash-bar"><i></i></div>
+  </div>
   <script>
     (function () {
       var el = document.getElementById('splash');
@@ -23,13 +29,28 @@
       var seen = false;
       try { seen = sessionStorage.getItem('splash') === '1'; sessionStorage.setItem('splash', '1'); } catch (e) {}
       if (seen || calm) { el.remove(); return; }
-      var start = Date.now(), done = false;
-      window.hideSplash = function () {
+      var start = Date.now(), ready = false, done = false, SHOW = 3200;
+      function close() {
         if (done) return;
         done = true;
-        setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 240); }, Math.max(0, 380 - (Date.now() - start)));
+        el.classList.add('out');
+        setTimeout(function () { el.remove(); }, 420);
+      }
+      // Каталог готов: ждём, пока приветствие доиграет
+      window.hideSplash = function () {
+        if (ready) return;
+        ready = true;
+        setTimeout(close, Math.max(0, SHOW - (Date.now() - start)));
       };
-      setTimeout(window.hideSplash, 1000);
+      el.addEventListener('click', close);
+      setTimeout(close, SHOW + 1500);
+      // Имя из Telegram, если оно успело прийти
+      var tries = 0;
+      (function name() {
+        var user = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+        if (user && user.first_name) { el.querySelector('.splash-name').textContent = ', ' + user.first_name; return; }
+        if (++tries < 10) setTimeout(name, 80);
+      })();
     })();
   </script>
   <main id="view" aria-busy="true">
