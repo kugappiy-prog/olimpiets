@@ -1,8 +1,8 @@
-import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612230929';
-import { doorsFit, measureFigures } from './measure.js?v=202612230929';
-import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612230929';
-import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612230929';
-import { MEASURE_NEEDED, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612230929';
+import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612231258';
+import { doorsFit, measureFigures } from './measure.js?v=202612231258';
+import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612231258';
+import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612231258';
+import { MEASURE_NEEDED, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612231258';
 
 // Адрес приёма заказов (Cloudflare Worker). Пока пусто, заявка уходит сообщением в чат.
 const API_URL = '';
@@ -18,7 +18,7 @@ const PAGE_SIZE = 40;
 const SIDE_KEYS = { 'Левая': 'L', 'Правая': 'R' };
 const CONTACT = { email: 'kugappiy@yandex.ru', telegram: 'jamesanji' };
 const TELEGRAM_URL = `https://t.me/${CONTACT.telegram}`;
-const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612230929', location.href).href;
+const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612231258', location.href).href;
 const MEASURE_TEXT = 'Замерьте проём сами по инструкции или вызовите замерщика: при заказе двери замер бесплатный.';
 const WARRANTY_TEXT = 'Гарантия 1 год согласно паспорту двери. Паспорт прилагается к каждой двери.';
 const CASHBACK_MAX = '5 000 ₽';
@@ -656,7 +656,7 @@ function renderMeasure() {
         <p>Измерьте глубину проёма. Она нужна, чтобы подобрать доборы.</p></div></div>
       <div class="step"><span class="num">5</span><div><h3>Сторона открывания</h3>
         <p>Встаньте снаружи, лицом к двери, которая открывается на вас. Петли слева: дверь левая. Петли справа: правая.</p><div class="figure">${figures.side}</div></div></div>
-      <p class="note">📷 Сфотографируйте проём и старую дверь. После заявки пришлите 1–2 фото в чат — так посчитаем точнее.</p>
+      <p class="note">Сфотографируйте проём и старую дверь. После заявки пришлите 1–2 фото в чат — так посчитаем точнее.</p>
     </section>
     <section class="panel">
       <h2>Подберём размер</h2>
@@ -789,7 +789,7 @@ function checkoutPane(step) {
       <span class="label">Замер</span>
       ${pickOptions('measured', [[MEASURE_SELF, MEASURE_SELF], [MEASURE_NEEDED, MEASURE_NEEDED]], opening ? MEASURE_SELF : undefined)}
       <p class="muted" style="margin-top:8px">${MEASURE_TEXT} <a href="#/measure">Инструкция</a></p>
-      <p class="note">📷 Сфотографируйте проём и старую дверь: после заявки пришлите 1–2 фото в чат, так посчитаем точнее.</p>`;
+      <p class="note">Сфотографируйте проём и старую дверь: после заявки пришлите 1–2 фото в чат, так посчитаем точнее.</p>`;
   }
   if (step === 'contacts') {
     return `<label><span class="label">Имя</span><input name="name" autocomplete="name" value="${esc(form.name ?? user?.first_name ?? '')}"></label>
@@ -1001,7 +1001,7 @@ function renderDone() {
   if (state.orderSent) {
     view.innerHTML = `${topbar()}<section class="panel stack"><h1>Заказ принят</h1>
       <p>Спасибо! Мы получили заказ и свяжемся с вами, чтобы подтвердить цену, замер и монтаж.</p>
-      ${state.photoHint ? `<p class="note">📷 ${PHOTO_HINT}</p>` : ''}
+      ${state.photoHint ? `<p class="note">${PHOTO_HINT}</p>` : ''}
       ${state.orderEstimate ? `<div class="estimate">${state.orderEstimate}</div>` : ''}
       ${cashbackBanner()}
       <a class="btn" href="#/">Вернуться в каталог</a></section>`;
@@ -1009,7 +1009,7 @@ function renderDone() {
   }
   view.innerHTML = `${topbar()}<section class="panel stack"><h1>Осталось отправить</h1>
     <p>Мы открыли чат с готовым сообщением. Нажмите «Отправить», иначе заявка до нас не дойдёт.</p>
-    ${state.photoHint ? `<p class="note">📷 ${PHOTO_HINT}</p>` : ''}
+    ${state.photoHint ? `<p class="note">${PHOTO_HINT}</p>` : ''}
     <button class="btn" id="reopen">Открыть чат ещё раз</button>
     <button class="btn ghost" id="copy">Скопировать текст заявки</button>
     ${state.orderEstimate ? `<div class="estimate">${state.orderEstimate}</div>
@@ -1387,6 +1387,38 @@ document.addEventListener('error', (event) => {
   img.replaceWith(stub);
   markPhotoReady(box);
 }, true);
+
+// Наверх: строка состояния iOS лежит вне окна Telegram, поэтому системный жест там не срабатывает.
+// Вместо него: нажатие на шапку, повторное нажатие на открытый раздел внизу и кнопка «Наверх» после прокрутки.
+function scrollTop() {
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+}
+document.addEventListener('click', (event) => {
+  const target = event.target;
+  if (target.closest?.('#to-top')) { scrollTop(); return; }
+  if (target.closest?.('.topbar') && !target.closest('a.call')) {
+    // Логотип на главной не перезагружает каталог, а только поднимает наверх.
+    if (target.closest('a.brand') && location.hash.replace(/^#\/?/, '') !== '') return;
+    event.preventDefault();
+    scrollTop();
+    return;
+  }
+  const tab = target.closest?.('#tabs a');
+  if (tab && tab.getAttribute('href') === (location.hash || '#/')) {
+    event.preventDefault();
+    scrollTop();
+  }
+});
+const toTop = document.getElementById('to-top');
+if (toTop) {
+  let shown = false;
+  const check = () => {
+    const show = window.scrollY > 900;
+    if (show !== shown) { shown = show; toTop.classList.toggle('on', show); }
+  };
+  window.addEventListener('scroll', check, { passive: true });
+}
 
 // Лёгкая вибрация на каждое нажатие: в Telegram через HapticFeedback, в браузере Android через vibrate.
 const TAPPABLE = 'a[href], button, label, summary, select, input[type="checkbox"], input[type="radio"], [role="button"]';
