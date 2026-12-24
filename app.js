@@ -110,8 +110,10 @@ function renderTabs() {
   const route = location.hash.split('/')[1] || '';
   const inCatalog = ['item', 'services', 'custom', 'wholesale', 'faq', 'pick', 'favorites', 'compare'].includes(route);
   const current = inCatalog ? '' : route === 'checkout' ? 'cart' : route;
-  tabs.innerHTML = [['', 'Каталог', 'catalog'], ['measure', 'Замер', 'measure'], ['works', 'Отзывы', 'works'], ['about', 'О нас', 'about'], ['cart', 'Корзина', 'cart']]
-    .map(([path, label, icon]) => `<a href="#/${path}" ${current === path ? 'aria-current="page"' : ''}>
+  const brand = '<a class="brand wide-only" href="#/"><img src="logo.svg" alt=""><span class="brand-text"><b>ОЛИМПИЕЦ</b><small>двери и фурнитура</small></span></a>';
+  const write = `<a class="write wide-only" href="${TELEGRAM_URL}" target="_blank" rel="noopener">Написать</a>`;
+  tabs.innerHTML = brand + [['', 'Каталог', 'catalog'], ['measure', 'Замер', 'measure'], ['works', 'Отзывы', 'works'], ['about', 'О нас', 'about'], ['cart', 'Корзина', 'cart']]
+    .map(([path, label, icon]) => `${path === 'cart' ? write : ''}<a class="tab" href="#/${path}" ${current === path ? 'aria-current="page"' : ''}>
       <svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>${label}${path === 'cart' && count ? `<b>${count}</b>` : ''}</a>`)
     .join('');
 }
@@ -186,6 +188,10 @@ function filterPanel() {
   </section>`;
 }
 
+// Промо стоит после двух полных рядов: 4 колонки на широком экране, иначе 2 или 3.
+const fourColumns = window.matchMedia?.('(min-width: 1280px)');
+const promoAfter = () => (fourColumns?.matches ? 8 : 6);
+
 function catalogGrid() {
   const f = state.filters;
   const all = applyFilters(state.catalog.items, f, fitsOpening);
@@ -194,8 +200,9 @@ function catalogGrid() {
   if (!all.length) return `${count}<div class="empty"><p class="muted">Ничего не нашлось. Попробуйте смягчить фильтры.</p></div>`;
   const more = all.length > items.length ? `<button type="button" class="btn ghost" data-more style="margin-top:12px">Показать ещё</button>` : '';
   // Промо между карточками: цены видны сразу, а доверие и кэшбэк не теряются внизу длинного списка.
-  if (activeCount(f) || items.length <= 6 || f.category !== 'door') return `${count}<div class="grid">${items.map(productCard).join('')}</div>${more}`;
-  return `${count}<div class="grid">${items.slice(0, 6).map(productCard).join('')}</div>
+  const head = promoAfter();
+  if (activeCount(f) || items.length <= head || f.category !== 'door') return `${count}<div class="grid">${items.map(productCard).join('')}</div>${more}`;
+  return `${count}<div class="grid">${items.slice(0, head).map(productCard).join('')}</div>
     ${cashbackBanner()}
     ${state.works.photos.length ? `<section class="strip">
       <div class="strip-head"><h2>Наши работы</h2><a href="#/works">Отзывы и фото</a></div>
@@ -203,7 +210,7 @@ function catalogGrid() {
       <div class="strip-row">${state.works.photos.slice(0, 8).map((src) => `<a href="#/works"><img src="${src}" alt="Установленная дверь" loading="lazy"></a>`).join('')}</div>
     </section>` : ''}
     ${howWeWork()}
-    <div class="grid" style="margin-top:16px">${items.slice(6).map(productCard).join('')}</div>${more}`;
+    <div class="grid" style="margin-top:16px">${items.slice(head).map(productCard).join('')}</div>${more}`;
 }
 
 function renderFilterBar() {
@@ -246,6 +253,10 @@ function refreshCatalog({ panel = false } = {}) {
   revealCards();
 }
 
+fourColumns?.addEventListener?.('change', () => {
+  if (state.catalog && view.querySelector('#results')) refreshCatalog();
+});
+
 // Плавное появление карточек. Уже показанные при перерисовке не мигают, при «меньше движения» не анимируем.
 const motionOK = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window;
 const revealed = new Set();
@@ -283,7 +294,7 @@ document.addEventListener('load', (event) => {
 function renderCatalog() {
   view.innerHTML = `${topbar()}
     <section class="hero slim photo">
-      <img class="hero-photo" src="media/hero-door.webp" alt="" width="360" height="480" fetchpriority="high">
+      <picture><source media="(min-width: 1024px)" srcset="media/hero-door-wide.webp" width="562" height="440"><img class="hero-photo" src="media/hero-door.webp" alt="" width="360" height="480" fetchpriority="high"></picture>
       <h1>Двери, которые подходят</h1>
       <p class="lead">С&nbsp;установкой в&nbsp;СПб и&nbsp;ЛО. Оплата после монтажа, гарантия 1&nbsp;год.</p>
       <a class="btn pick-btn" href="#/pick">Подобрать дверь за минуту</a>
@@ -303,8 +314,10 @@ function renderCatalog() {
     <div class="segment" role="group" aria-label="Раздел каталога">
       ${[['door', 'Входные'], ['interior', 'Межкомнатные'], ['hardware', 'Фурнитура']].map(([key, label]) => `<button class="seg" data-category="${key}" aria-pressed="${state.filters.category === key}">${label}</button>`).join('')}
     </div>
-    <div id="filter-open"></div>
-    <div class="chips" id="filter-bar" role="group" aria-label="Фильтры"></div>
+    <div class="filter-row">
+      <div id="filter-open"></div>
+      <div class="chips" id="filter-bar" role="group" aria-label="Фильтры"></div>
+    </div>
     <div id="filter-panel"></div>
     <div id="results"></div>
     <p class="foot">Цены на ${esc(state.stock.updated?.split(' ')[0] ?? state.catalog.priceDate)}. <a href="#/services">Цены на монтаж и доставку</a>. ${WARRANTY_TEXT} Предложение не является офертой.</p>`;
@@ -358,6 +371,7 @@ function renderItem(id) {
     return qty === null ? '' : `<small>${qty > 0 ? 'есть' : 'под заказ'}</small>`;
   };
   view.innerHTML = `<a class="back" href="#/">← Каталог</a>
+    <div class="item-layout"><div class="item-media">
     ${isTwoSided(item, images)
     ? `<div class="sides">${SIDES.map((side, i) => `<figure><img src="${images[i]}" alt="${esc(item.name)}, ${side.toLowerCase()}"><figcaption>${side}</figcaption></figure>`).join('')}</div>`
     : `<div class="gallery">${images.map((src) => `<img src="${src}" alt="${esc(item.name)}" loading="lazy">`).join('')}</div>`}
@@ -371,6 +385,7 @@ function renderItem(id) {
       <button type="button" class="btn ghost" id="copy-link">Скопировать ссылку</button>
     </div>
     <p class="act-note" id="act-note" role="status">${compare.length >= 2 && !isHardware ? `<a href="#/compare">Открыть сравнение (${compare.length})</a>` : ''}</p>
+    </div><div class="item-info">
     <section class="panel">
       <h1>${esc(item.name)}</h1>
       <p class="muted">${esc(item.series)}${item.sku ? ` · Артикул ${esc(item.sku)}` : ''}</p>
@@ -401,18 +416,19 @@ function renderItem(id) {
         ${item.attrs.panels ? '<p class="muted" style="margin-top:8px">Панели можно заменить: напишите пожелание в комментарии к заявке.</p>' : ''}` : ''}
       ${item.kind === 'interior' ? '<p class="note">Цена за полотно. Коробку, наличники и монтаж рассчитаем после заявки.</p>' : ''}
     </section>
-    ${itemReviews(item)}
-    ${item.specs.length ? `<section class="panel"><h2>Характеристики</h2><dl class="specs">
-      ${item.specs.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}
-    </dl></section>` : ''}
-    <div class="buybar-space"></div>
     <div class="buybar">
       <p class="error" id="item-error" role="alert" hidden></p>
       <div class="buybar-row">
         <b>${price ? money(price) : 'Цена по запросу'}</b>
         <button class="btn" id="add">В корзину</button>
       </div>
-    </div>`;
+    </div>
+    ${itemReviews(item)}
+    ${item.specs.length ? `<section class="panel"><h2>Характеристики</h2><dl class="specs">
+      ${item.specs.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}
+    </dl></section>` : ''}
+    </div></div>
+    <div class="buybar-space"></div>`;
   const rerender = () => {
     const y = window.scrollY;
     renderItem(id);
@@ -1297,6 +1313,7 @@ function renderPrivacy() {
 
 function route() {
   const [, page, id] = location.hash.split('/');
+  document.body.dataset.page = page || 'catalog';
   renderTabs();
   window.scrollTo(0, 0);
   if (page === 'item') renderItem(id);
@@ -1404,6 +1421,8 @@ document.addEventListener('click', (event) => {
     scrollTop();
     return;
   }
+  // На компьютере шапкой становится меню: пустое место в нём тоже поднимает наверх.
+  if (target.id === 'tabs' && window.matchMedia?.('(min-width: 1024px)').matches) { scrollTop(); return; }
   const tab = target.closest?.('#tabs a');
   if (tab && tab.getAttribute('href') === (location.hash || '#/')) {
     event.preventDefault();

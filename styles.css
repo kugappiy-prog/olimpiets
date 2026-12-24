@@ -419,3 +419,111 @@ dialog .btn { margin-top: 10px; }
 #to-top svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body:has(.buybar) #to-top { bottom: calc(146px + var(--safe-bottom)); }
 @media (prefers-reduced-motion: reduce) { #to-top, #to-top.on { transition: none; transform: none; } }
+
+/* Компьютер, от 1024 px: меню в шапке, контент до 1200 px. Телефон и планшет эти правила не затрагивают */
+.wide-only { display: none !important; }
+@media (min-width: 1024px) {
+  :root { --head: 72px; --edge: max(32px, calc(50% - 600px)); }
+  .wide-only { display: flex !important; }
+  main { max-width: 1264px; padding: calc(var(--safe-top) + var(--head) + 24px) 32px 72px; }
+  .topbar { display: none; }
+  h1 { font-size: 34px; }
+  h2 { font-size: 24px; }
+  .btn { width: auto; min-width: 240px; max-width: 100%; }
+  a.btn, .grid + .btn { width: fit-content; }
+
+  /* Страницы для чтения и формы: одна колонка */
+  body:is([data-page="measure"], [data-page="about"], [data-page="faq"], [data-page="services"], [data-page="custom"], [data-page="wholesale"], [data-page="privacy"]) main { max-width: 784px; }
+  body:is([data-page="cart"], [data-page="checkout"], [data-page="done"], [data-page="pick"]) main { max-width: 704px; }
+  body:is([data-page="cart"], [data-page="checkout"], [data-page="done"]) main .btn { width: 100%; min-width: 0; }
+  .empty .btn { margin-inline: auto; width: fit-content !important; min-width: 240px !important; }
+
+  /* Шапка */
+  #tabs { top: 0; bottom: auto; z-index: 5; justify-content: flex-start; align-items: center; gap: 32px; height: calc(var(--safe-top) + var(--head)); padding: var(--safe-top) var(--edge) 0; border-top: 0; border-bottom: 1px solid var(--line); }
+  #tabs a { flex: none; max-width: none; flex-direction: row; gap: 8px; min-height: 44px; padding: 0; color: var(--text); font: 500 15px/1.2 var(--heading); }
+  #tabs .brand { margin-right: auto; }
+  #tabs .tab svg { display: none; }
+  #tabs .tab[href="#/cart"] svg { display: block; }
+  #tabs b { position: static; }
+  #tabs .brand b { padding: 0; background: none; color: inherit; font: 800 18px/1 var(--heading); text-align: left; }
+  #tabs .tab b { min-width: 20px; line-height: 20px; border-radius: 10px; font-size: 12px; }
+  .mini-total { top: calc(var(--safe-top) + var(--head) + 8px); }
+
+  /* Главная */
+  .hero.slim.photo { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 340px; padding: 40px 48px; }
+  .hero.slim h1 { max-width: 560px; font-size: 44px; line-height: 1.08; }
+  .hero.slim .lead { max-width: 460px; margin-top: 14px; font-size: 18px; }
+  .hero.photo .hero-photo { width: 440px; }
+  .hero.photo::before { background: linear-gradient(90deg, var(--graphite) calc(100% - 440px), rgba(23, 43, 58, 0) calc(100% - 240px)); }
+  .pick-btn { margin-top: 24px; min-height: 52px; padding: 13px 28px; }
+  .quick, .chips { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+  .quick { margin-top: 16px; }
+  .mini-row, .strip-row { margin-inline: 0; padding-inline: 0; }
+  .mini { flex: 0 0 200px; display: grid; grid-template-columns: 54px 1fr; grid-template-rows: 1fr 1fr; column-gap: 12px; }
+  .mini-photo { grid-row: 1 / 3; padding: 4px; }
+  .mini-name { align-self: end; margin: 0; font-size: 14px; }
+  .mini b { align-self: start; margin-top: 4px; font-size: 14px; }
+  .segment { gap: 32px; margin-top: 36px; }
+  .seg { font-size: 18px; min-height: 48px; }
+  .filter-row { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; }
+  .filter-row .chips { margin-block: 0; padding-block: 0; }
+  .filter-row #filter-open { flex: none; }
+  .filter-btn { width: auto; min-height: 40px; margin: 0; padding: 7px 14px; font-size: 14px; font-weight: 600; }
+  .filters { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .filters #search { max-width: 480px; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
+  .card .photo { padding: 16px; }
+  .card .price { margin-top: 14px; font-size: 20px; }
+  .card .title { font-size: 16px; }
+  .card .tags, .badge { font-size: 14px; }
+  .cashback { margin-top: 40px; padding: 24px 24px 24px 32px; }
+  .strip { margin-top: 40px; }
+  .strip-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; overflow: visible; }
+  .strip-row img { width: 100%; height: auto; aspect-ratio: 3 / 4; }
+  [data-page="catalog"] .how { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 24px; margin: 40px 0; padding: 32px 0 0; }
+  [data-page="catalog"] .how h2 { grid-column: 1 / -1; margin: 0; }
+  [data-page="catalog"] .how .step { flex-direction: column; margin: 0; }
+  #results > .btn { display: block; margin: 40px auto 0 !important; }
+  .sk-hero { height: 340px; margin-top: 0; }
+
+  /* Карточка двери: фото слева, выбор и покупка справа */
+  .item-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+  .item-media { position: sticky; top: calc(var(--safe-top) + var(--head) + 24px); }
+  .item-info > .panel:first-child { margin: 0; padding: 0; border: 0; }
+  .bigprice { margin-top: 14px; font-size: 32px; }
+  .sides { padding: 24px; gap: 20px; }
+  .sides img, .sides .noimg { height: min(calc(100vh - var(--head) - 260px), 560px); min-height: 320px; aspect-ratio: auto; }
+  .gallery { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
+  .gallery img, .gallery .noimg { width: calc(50% - 4px); max-width: none; }
+  .gallery img:only-child { max-height: calc(100vh - var(--head) - 200px); min-height: 360px; }
+  .buybar { position: static; margin-top: 20px; padding: 0; border: 0; background: none; }
+  .buybar .error, .buybar-row { max-width: none; margin-inline: 0; }
+  .buybar-row b, .buybar-space { display: none; }
+  .buybar-row .btn { width: 100%; min-height: 54px; }
+  .item-info .specs div { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; }
+  .item-info .specs dt { font-size: 14px; }
+  .share-menu .btn { min-width: 0; width: 100%; }
+
+  /* Отзывы, избранное, сравнение */
+  .works { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  [data-page="works"] .panel:has(> .review), .more[open] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+  [data-page="works"] .panel > .review, .more .review:first-of-type { padding: 12px 0; border-top: 0; }
+  [data-page="works"] .panel > :is(.more, .muted), .more[open] > summary { grid-column: 1 / -1; }
+  .step > div { flex: 1; min-width: 0; }
+  .panel.pane { padding-inline: 0; }
+  .cmp { max-width: calc(var(--n) * 320px); }
+  .cmp-head, .cmp-vals { gap: 24px; }
+  .cmp-vals span, .cmp-item b { font-size: 15px; }
+  dialog img { max-height: 78vh; }
+
+  #to-top, body:has(.buybar) #to-top { right: max(24px, calc(50% - 664px)); bottom: 32px; }
+}
+@media (min-width: 1280px) {
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) and (hover: hover) {
+  .btn:hover:not(:disabled) { background: #066A9C; }
+  .btn.ghost:hover { background: var(--subtle); }
+  #tabs .tab:hover, #tabs .write:hover, .card:hover .title, .act:hover { color: var(--link); }
+  .pill:hover, .chip:hover:not(:disabled), .opt:hover:not(:disabled), .filter-btn:hover, .pick-option:hover:not(:disabled), .tile:hover, #to-top:hover { border-color: var(--text); }
+}
