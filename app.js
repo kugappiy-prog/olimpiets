@@ -1,8 +1,8 @@
-import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612231425';
-import { doorsFit, measureFigures } from './measure.js?v=202612231425';
-import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612231425';
-import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612231425';
-import { MEASURE_NEEDED, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612231425';
+import { PRICE_BANDS, PURPOSES as DOOR_PURPOSES, SORTS, activeCount, applyFilters, countWith, defaultFilters, doorFacts, pickFilters, seriesList, widthList } from './filters.js?v=202612241544';
+import { doorsFit, measureFigures } from './measure.js?v=202612241544';
+import { CLIENT_TYPES, LIFTS, OLD_DOORS, PAYMENTS, PURPOSES, STEP_TITLES, TIMINGS, ZONES, chatLink, orderSteps, orderText, requestText, stepProblem, validateOrder, validateRequest, maskPhone, phoneDigits } from './order.js?v=202612241544';
+import { COMPARE_MAX, compareRows, itemFromStartParam, parseIds, pushRecent, shareLink, shareMessage, shareUrl, toggleCompare, toggleId } from './extras.js?v=202612241544';
+import { MEASURE_NEEDED, MEASURE_SELF, PRICE_LIST, PRICES, estimate, hasDoors, installKind, rangeText } from './pricing.js?v=202612241544';
 
 // Адрес приёма заказов (Cloudflare Worker). Пока пусто, заявка уходит сообщением в чат.
 const API_URL = '';
@@ -18,7 +18,7 @@ const PAGE_SIZE = 40;
 const SIDE_KEYS = { 'Левая': 'L', 'Правая': 'R' };
 const CONTACT = { email: 'kugappiy@yandex.ru', telegram: 'jamesanji' };
 const TELEGRAM_URL = `https://t.me/${CONTACT.telegram}`;
-const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612231425', location.href).href;
+const PDF_URL = new URL('OLIMPIETS-catalog.pdf?v=202612241544', location.href).href;
 const MEASURE_TEXT = 'Замерьте проём сами по инструкции или вызовите замерщика: при заказе двери замер бесплатный.';
 const WARRANTY_TEXT = 'Гарантия 1 год согласно паспорту двери. Паспорт прилагается к каждой двери.';
 const CASHBACK_MAX = '5 000 ₽';
